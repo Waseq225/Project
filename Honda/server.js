@@ -8,12 +8,14 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 const PORT = process.env.PORT || 3000;
-const ROOM_ID = 'main-race';
 const TICK_RATE = 30;
 const TICK_DT = 1 / TICK_RATE;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
 const TOTAL_LAPS = 3;
+
+// Read optional Replit Secret; if non-empty, required to create a room
+const REQUIRED_ROOM_PASSWORD = (process.env.ROOM_PASSWORD || '').trim();
 
 app.use(
   express.static(path.join(__dirname, 'public'), {
@@ -25,11 +27,33 @@ app.use(
 );
 
 const PLAYER_SLOTS = [
-  { label: 'Player 1', color: '#e63946', accentColor: '#f8fafc', spawnX: -0.52 },
-  { label: 'Player 2', color: '#10b981', accentColor: '#f8fafc', spawnX: -0.18 },
-  { label: 'Player 3', color: '#eab308', accentColor: '#1e293b', spawnX: 0.18 },
-  { label: 'Player 4', color: '#ec4899', accentColor: '#f8fafc', spawnX: 0.52 },
+  { color: '#e63946', accentColor: '#f8fafc', spawnX: -0.52 },
+  { color: '#10b981', accentColor: '#f8fafc', spawnX: -0.18 },
+  { color: '#eab308', accentColor: '#1e293b', spawnX: 0.18 },
+  { color: '#ec4899', accentColor: '#f8fafc', spawnX: 0.52 },
 ];
+
+// In-memory room storage only
+const rooms = new Map();
+
+function generateRoomCode() {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (let attempt = 0; attempt < 200; attempt++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+      code += letters[Math.floor(Math.random() * letters.length)];
+    }
+    if (!rooms.has(code)) return code;
+  }
+  return null;
+}
+
+function sanitizeName(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .slice(0, 16);
+}
 
 async function start() {
   const { buildTrack, SEGMENT_LENGTH, START_SEGMENT } = await import('./public/track.js');
@@ -38,23 +62,50 @@ async function start() {
   const { segments, trackLength } = buildTrack();
   const startLineZ = START_SEGMENT * SEGMENT_LENGTH;
   const gridZ = (START_SEGMENT - 8) * SEGMENT_LENGTH;
-  const totalRaceDistance = TOTAL_LAPS * trackLength;
 
-  const room = {
-    phase: 'waiting', // 'waiting' | 'countdown' | 'racing' | 'finished'
-    countdownTimer: 0,
-    goTimer: 0,
-    raceTime: 0,
-    players: new Map(),
-    events: [],
-  };
-
-  function getNextAvailableSlot() {
+  function getNextAvailableSlot(room) {
     const used = new Set([...room.players.values()].map((p) => p.slot));
     for (let i = 0; i < MAX_PLAYERS; i++) {
       if (!used.has(i)) return i;
     }
     return -1;
+  }
+
+  function createPlayer(socketId, name, slot) {
+    const slotConfig = PLAYER_SLOTS[slot];
+    return {
+      id: socketId,
+      slot,
+      name,
+      color: slotConfig.color,
+      accentColor: slotConfig.accentColor,
+      spawnX: slotConfig.spawnX,
+      ready: false,
+      position: gridZ,
+      raceDistance: gridZ - startLineZ,
+      speed: 0,
+      x: slotConfig.spawnX,
+      lean: 0,
+      isBraking: false,
+      isOffRoad: false,
+      punchSide: 0,
+      punchTimer: 0,
+      punchCooldown: 0,
+      wobbleTimer: 0,
+      hitFlashTimer: 0,
+      lap: 1,
+      finished: false,
+      finishTime: null,
+      rank: 1,
+      lastInputSeq: 0,
+      input: {
+        accelerate: false,
+        brake: false,
+        steer: 0,
+        punchLeft: false,
+        punchRight: false,
+      },
+    };
   }
 
   function resetPlayerToGrid(p) {
@@ -74,16 +125,48 @@ async function start() {
     p.finished = false;
     p.finishTime = null;
     p.rank = 1;
+    p.input.accelerate = false;
+    p.input.brake = false;
+    p.input.steer = 0;
+    p.input.punchLeft = false;
+    p.input.punchRight = false;
   }
 
-  function startCountdown() {
+  function serializeRoomState(room, notice = '') {
+    return {
+      code: room.code,
+      phase: room.phase,
+      hostId: room.hostId,
+      minPlayers: MIN_PLAYERS,
+      maxPlayers: MAX_PLAYERS,
+      notice,
+      players: Array.from(room.players.values()).map((p) => ({
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        ready: p.ready,
+        isHost: p.id === room.hostId,
+      })),
+    };
+  }
+
+  function emitRoomState(room, notice = '') {
+    io.to(room.code).emit('roomState', serializeRoomState(room, notice));
+  }
+
+  function startCountdown(room) {
     room.phase = 'countdown';
     room.countdownTimer = 3.0;
     room.goTimer = 0;
     room.raceTime = 0;
+    room.events = [];
+
     for (const p of room.players.values()) {
       resetPlayerToGrid(p);
     }
+
+    emitRoomState(room);
+    emitRaceSnapshot(room);
   }
 
   function stepBike(p, dt) {
@@ -157,7 +240,7 @@ async function start() {
     return dx >= -COMBAT_CONFIG.centerToleranceX && dx <= COMBAT_CONFIG.rangeX;
   }
 
-  function performPunch(attacker, side) {
+  function performPunch(room, attacker, side) {
     attacker.punchSide = side;
     attacker.punchTimer = COMBAT_CONFIG.punchDuration;
     attacker.punchCooldown = COMBAT_CONFIG.cooldown;
@@ -189,7 +272,7 @@ async function start() {
     }
   }
 
-  function resolvePlayerBumps() {
+  function resolvePlayerBumps(room) {
     const list = Array.from(room.players.values());
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
@@ -211,7 +294,7 @@ async function start() {
     }
   }
 
-  function updateRankings() {
+  function updateRankings(room) {
     const sorted = Array.from(room.players.values()).sort((a, b) => {
       if (a.finished && b.finished) return a.finishTime - b.finishTime;
       if (a.finished) return -1;
@@ -224,92 +307,7 @@ async function start() {
     });
   }
 
-  function tick() {
-    if (room.players.size === 0) return;
-
-    if (room.goTimer > 0) {
-      room.goTimer = Math.max(0, room.goTimer - TICK_DT);
-    }
-
-    if (room.phase === 'waiting') {
-      // Allow solo player to test driving while waiting for opponent
-      for (const p of room.players.values()) {
-        stepBike(p, TICK_DT);
-        p.input.punchLeft = false;
-        p.input.punchRight = false;
-      }
-    } else if (room.phase === 'countdown') {
-      room.countdownTimer -= TICK_DT;
-      for (const p of room.players.values()) {
-        p.input.punchLeft = false;
-        p.input.punchRight = false;
-      }
-      if (room.countdownTimer <= 0) {
-        room.phase = 'racing';
-        room.countdownTimer = 0;
-        room.goTimer = 0.9;
-      }
-    } else if (room.phase === 'racing') {
-      room.raceTime += TICK_DT;
-
-      for (const p of room.players.values()) {
-        p.punchCooldown = Math.max(0, p.punchCooldown - TICK_DT);
-        p.punchTimer = Math.max(0, p.punchTimer - TICK_DT);
-        if (p.punchTimer === 0) p.punchSide = 0;
-        p.hitFlashTimer = Math.max(0, p.hitFlashTimer - TICK_DT);
-        p.wobbleTimer = Math.max(0, p.wobbleTimer - TICK_DT);
-
-        if (!p.finished && p.punchCooldown <= 0 && p.wobbleTimer <= 0) {
-          if (p.input.punchLeft) {
-            performPunch(p, -1);
-          } else if (p.input.punchRight) {
-            performPunch(p, 1);
-          }
-        }
-        p.input.punchLeft = false;
-        p.input.punchRight = false;
-
-        if (p.finished) {
-          p.speed = Math.max(0, p.speed - BIKE_CONFIG.coastDecel * 1.5 * TICK_DT);
-          p.lean += (0 - p.lean) * Math.min(1, 8 * TICK_DT);
-          p.position = (p.position + p.speed * TICK_DT) % trackLength;
-          continue;
-        }
-
-        stepBike(p, TICK_DT);
-
-        if (p.raceDistance >= 0) {
-          const newLap = Math.floor(p.raceDistance / trackLength) + 1;
-          if (newLap > TOTAL_LAPS) {
-            p.lap = TOTAL_LAPS;
-            p.finished = true;
-            p.finishTime = room.raceTime;
-          } else {
-            p.lap = newLap;
-          }
-        }
-      }
-
-      resolvePlayerBumps();
-      updateRankings();
-
-      const allFinished = [...room.players.values()].every((p) => p.finished);
-      if (allFinished) {
-        room.phase = 'finished';
-      }
-    } else if (room.phase === 'finished') {
-      for (const p of room.players.values()) {
-        p.speed = Math.max(0, p.speed - BIKE_CONFIG.coastDecel * 1.5 * TICK_DT);
-        p.lean += (0 - p.lean) * Math.min(1, 8 * TICK_DT);
-        p.punchTimer = Math.max(0, p.punchTimer - TICK_DT);
-        p.hitFlashTimer = Math.max(0, p.hitFlashTimer - TICK_DT);
-        p.wobbleTimer = Math.max(0, p.wobbleTimer - TICK_DT);
-        p.position = (p.position + p.speed * TICK_DT) % trackLength;
-        p.input.punchLeft = false;
-        p.input.punchRight = false;
-      }
-    }
-
+  function emitRaceSnapshot(room) {
     const snapshot = {
       phase: room.phase,
       countdownTimer: room.countdownTimer,
@@ -342,71 +340,288 @@ async function start() {
     };
 
     room.events = [];
-    io.to(ROOM_ID).emit('state', snapshot);
+    io.to(room.code).emit('state', snapshot);
   }
 
-  io.on('connection', (socket) => {
-    const slot = getNextAvailableSlot();
-    if (slot === -1) {
-      socket.emit('roomFull', { maxPlayers: MAX_PLAYERS });
-      socket.disconnect(true);
+  function tickRoom(room) {
+    if (room.players.size === 0 || room.phase === 'lobby') return;
+
+    if (room.goTimer > 0) {
+      room.goTimer = Math.max(0, room.goTimer - TICK_DT);
+    }
+
+    if (room.phase === 'countdown') {
+      room.countdownTimer -= TICK_DT;
+      for (const p of room.players.values()) {
+        p.input.punchLeft = false;
+        p.input.punchRight = false;
+      }
+      if (room.countdownTimer <= 0) {
+        room.phase = 'racing';
+        room.countdownTimer = 0;
+        room.goTimer = 0.9;
+      }
+    } else if (room.phase === 'racing') {
+      room.raceTime += TICK_DT;
+
+      for (const p of room.players.values()) {
+        p.punchCooldown = Math.max(0, p.punchCooldown - TICK_DT);
+        p.punchTimer = Math.max(0, p.punchTimer - TICK_DT);
+        if (p.punchTimer === 0) p.punchSide = 0;
+        p.hitFlashTimer = Math.max(0, p.hitFlashTimer - TICK_DT);
+        p.wobbleTimer = Math.max(0, p.wobbleTimer - TICK_DT);
+
+        if (!p.finished && p.punchCooldown <= 0 && p.wobbleTimer <= 0) {
+          if (p.input.punchLeft) {
+            performPunch(room, p, -1);
+          } else if (p.input.punchRight) {
+            performPunch(room, p, 1);
+          }
+        }
+        p.input.punchLeft = false;
+        p.input.punchRight = false;
+
+        if (p.finished) {
+          p.speed = Math.max(0, p.speed - BIKE_CONFIG.coastDecel * 1.5 * TICK_DT);
+          p.lean += (0 - p.lean) * Math.min(1, 8 * TICK_DT);
+          p.position = (p.position + p.speed * TICK_DT) % trackLength;
+          continue;
+        }
+
+        stepBike(p, TICK_DT);
+
+        if (p.raceDistance >= 0) {
+          const newLap = Math.floor(p.raceDistance / trackLength) + 1;
+          if (newLap > TOTAL_LAPS) {
+            p.lap = TOTAL_LAPS;
+            p.finished = true;
+            p.finishTime = room.raceTime;
+          } else {
+            p.lap = newLap;
+          }
+        }
+      }
+
+      resolvePlayerBumps(room);
+      updateRankings(room);
+
+      const allFinished = [...room.players.values()].every((p) => p.finished);
+      if (allFinished) {
+        room.phase = 'finished';
+      }
+    } else if (room.phase === 'finished') {
+      for (const p of room.players.values()) {
+        p.speed = Math.max(0, p.speed - BIKE_CONFIG.coastDecel * 1.5 * TICK_DT);
+        p.lean += (0 - p.lean) * Math.min(1, 8 * TICK_DT);
+        p.punchTimer = Math.max(0, p.punchTimer - TICK_DT);
+        p.hitFlashTimer = Math.max(0, p.hitFlashTimer - TICK_DT);
+        p.wobbleTimer = Math.max(0, p.wobbleTimer - TICK_DT);
+        p.position = (p.position + p.speed * TICK_DT) % trackLength;
+        p.input.punchLeft = false;
+        p.input.punchRight = false;
+      }
+    }
+
+    emitRaceSnapshot(room);
+  }
+
+  function removePlayerFromRoom(socket, notice = '') {
+    const code = socket.data.roomCode;
+    if (!code) return;
+
+    const room = rooms.get(code);
+    socket.leave(code);
+    socket.data.roomCode = null;
+
+    if (!room) return;
+
+    const removed = room.players.get(socket.id);
+    room.players.delete(socket.id);
+
+    if (room.players.size === 0) {
+      rooms.delete(code);
+      console.log(`Room ${code} closed (empty).`);
       return;
     }
 
-    const slotConfig = PLAYER_SLOTS[slot];
-    const player = {
-      id: socket.id,
-      slot,
-      name: slotConfig.label,
-      color: slotConfig.color,
-      accentColor: slotConfig.accentColor,
-      spawnX: slotConfig.spawnX,
-      position: gridZ,
-      raceDistance: gridZ - startLineZ,
-      speed: 0,
-      x: slotConfig.spawnX,
-      lean: 0,
-      isBraking: false,
-      isOffRoad: false,
-      punchSide: 0,
-      punchTimer: 0,
-      punchCooldown: 0,
-      wobbleTimer: 0,
-      hitFlashTimer: 0,
-      lap: 1,
-      finished: false,
-      finishTime: null,
-      rank: room.players.size + 1,
-      lastInputSeq: 0,
-      input: {
-        accelerate: false,
-        brake: false,
-        steer: 0,
-        punchLeft: false,
-        punchRight: false,
-      },
-    };
-
-    socket.join(ROOM_ID);
-    room.players.set(socket.id, player);
-    console.log(`${player.name} joined (${room.players.size}/${MAX_PLAYERS})`);
-
-    socket.emit('init', {
-      id: player.id,
-      name: player.name,
-      color: player.color,
-      accentColor: player.accentColor,
-      spawnX: player.spawnX,
-    });
-
-    // Auto-start 3-2-1-GO countdown once 2+ players are in the room
-    if (room.phase === 'waiting' && room.players.size >= MIN_PLAYERS) {
-      startCountdown();
-    } else {
-      updateRankings();
+    if (room.hostId === socket.id) {
+      const nextPlayer = room.players.values().next().value;
+      room.hostId = nextPlayer.id;
     }
 
+    if (
+      room.players.size < MIN_PLAYERS &&
+      (room.phase === 'countdown' || room.phase === 'racing')
+    ) {
+      room.phase = 'lobby';
+      for (const p of room.players.values()) {
+        resetPlayerToGrid(p);
+        p.ready = false;
+      }
+      emitRoomState(
+        room,
+        `${removed ? removed.name : 'A player'} left. Returned to lobby.`
+      );
+      return;
+    }
+
+    updateRankings(room);
+    emitRoomState(room, notice);
+  }
+
+  io.on('connection', (socket) => {
+    socket.emit('lobbyConfig', {
+      requiresPassword: Boolean(REQUIRED_ROOM_PASSWORD),
+      minPlayers: MIN_PLAYERS,
+      maxPlayers: MAX_PLAYERS,
+    });
+
+    socket.on('createRoom', (payload, callback) => {
+      const ack = typeof callback === 'function' ? callback : () => {};
+      const name = sanitizeName(payload && payload.name);
+      const password = String((payload && payload.password) || '').trim();
+
+      if (!name) {
+        return ack({ ok: false, error: 'Please enter your name.' });
+      }
+
+      if (REQUIRED_ROOM_PASSWORD && password !== REQUIRED_ROOM_PASSWORD) {
+        return ack({ ok: false, error: 'Invalid room password.' });
+      }
+
+      removePlayerFromRoom(socket);
+
+      const code = generateRoomCode();
+      if (!code) {
+        return ack({ ok: false, error: 'Could not generate a room code. Try again.' });
+      }
+
+      const room = {
+        code,
+        hostId: socket.id,
+        phase: 'lobby',
+        countdownTimer: 0,
+        goTimer: 0,
+        raceTime: 0,
+        players: new Map(),
+        events: [],
+      };
+
+      const player = createPlayer(socket.id, name, 0);
+      room.players.set(socket.id, player);
+      rooms.set(code, room);
+
+      socket.join(code);
+      socket.data.roomCode = code;
+
+      console.log(`Room ${code} created by ${name} (${socket.id})`);
+
+      ack({
+        ok: true,
+        room: serializeRoomState(room),
+        player: {
+          id: player.id,
+          name: player.name,
+          color: player.color,
+          accentColor: player.accentColor,
+          spawnX: player.spawnX,
+        },
+      });
+      emitRoomState(room);
+    });
+
+    socket.on('joinRoom', (payload, callback) => {
+      const ack = typeof callback === 'function' ? callback : () => {};
+      const name = sanitizeName(payload && payload.name);
+      const code = String((payload && payload.code) || '')
+        .trim()
+        .toUpperCase();
+
+      if (!name) {
+        return ack({ ok: false, error: 'Please enter your name.' });
+      }
+
+      if (!/^[A-Z]{4}$/.test(code)) {
+        return ack({ ok: false, error: 'Enter a valid 4-letter room code.' });
+      }
+
+      const room = rooms.get(code);
+      if (!room) {
+        return ack({ ok: false, error: `Room "${code}" does not exist.` });
+      }
+
+      if (room.phase !== 'lobby') {
+        return ack({ ok: false, error: `Room "${code}" has already started racing.` });
+      }
+
+      if (room.players.size >= MAX_PLAYERS) {
+        return ack({ ok: false, error: `Room "${code}" is full (max ${MAX_PLAYERS} players).` });
+      }
+
+      removePlayerFromRoom(socket);
+
+      const slot = getNextAvailableSlot(room);
+      const player = createPlayer(socket.id, name, slot);
+      room.players.set(socket.id, player);
+
+      socket.join(code);
+      socket.data.roomCode = code;
+
+      console.log(`${name} joined room ${code} (${room.players.size}/${MAX_PLAYERS})`);
+
+      ack({
+        ok: true,
+        room: serializeRoomState(room),
+        player: {
+          id: player.id,
+          name: player.name,
+          color: player.color,
+          accentColor: player.accentColor,
+          spawnX: player.spawnX,
+        },
+      });
+      emitRoomState(room);
+    });
+
+    socket.on('toggleReady', () => {
+      const room = rooms.get(socket.data.roomCode);
+      if (!room || room.phase !== 'lobby') return;
+
+      const player = room.players.get(socket.id);
+      if (!player) return;
+
+      player.ready = !player.ready;
+      emitRoomState(room);
+    });
+
+    socket.on('startRace', (callback) => {
+      const ack = typeof callback === 'function' ? callback : () => {};
+      const room = rooms.get(socket.data.roomCode);
+      if (!room) return ack({ ok: false, error: 'Not in a room.' });
+      if (room.hostId !== socket.id) return ack({ ok: false, error: 'Only the host can start.' });
+      if (room.phase !== 'lobby') return ack({ ok: false, error: 'Race already started.' });
+
+      if (room.players.size < MIN_PLAYERS) {
+        return ack({ ok: false, error: `Need at least ${MIN_PLAYERS} players to race.` });
+      }
+
+      const allReady = [...room.players.values()].every((p) => p.ready);
+      if (!allReady) {
+        return ack({ ok: false, error: 'All players must be ready.' });
+      }
+
+      startCountdown(room);
+      ack({ ok: true });
+    });
+
+    socket.on('leaveRoom', () => {
+      removePlayerFromRoom(socket);
+    });
+
     socket.on('playerInput', (data) => {
+      const room = rooms.get(socket.data.roomCode);
+      if (!room) return;
+
       const p = room.players.get(socket.id);
       if (!p || !data) return;
 
@@ -419,38 +634,37 @@ async function start() {
     });
 
     socket.on('requestRestart', () => {
+      const room = rooms.get(socket.data.roomCode);
+      if (!room) return;
+
       if (room.players.size >= MIN_PLAYERS) {
-        startCountdown();
+        startCountdown(room);
       } else {
-        room.phase = 'waiting';
+        room.phase = 'lobby';
         for (const p of room.players.values()) {
           resetPlayerToGrid(p);
+          p.ready = false;
         }
+        emitRoomState(room);
       }
     });
 
     socket.on('disconnect', () => {
-      const removed = room.players.get(socket.id);
-      room.players.delete(socket.id);
-      if (removed) {
-        console.log(`${removed.name} left (${room.players.size}/${MAX_PLAYERS})`);
-      }
-
-      if (room.players.size < MIN_PLAYERS && (room.phase === 'countdown' || room.phase === 'racing')) {
-        room.phase = 'waiting';
-        for (const p of room.players.values()) {
-          resetPlayerToGrid(p);
-        }
-      } else {
-        updateRankings();
-      }
+      removePlayerFromRoom(socket);
     });
   });
 
-  setInterval(tick, 1000 / TICK_RATE);
+  setInterval(() => {
+    for (const room of rooms.values()) {
+      tickRoom(room);
+    }
+  }, 1000 / TICK_RATE);
 
   server.listen(PORT, () => {
     console.log(`Street Brawl Racers running at http://localhost:${PORT}`);
+    if (REQUIRED_ROOM_PASSWORD) {
+      console.log('ROOM_PASSWORD secret is active: password required to create rooms.');
+    }
   });
 }
 

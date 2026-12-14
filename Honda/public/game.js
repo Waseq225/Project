@@ -68,11 +68,10 @@ export class Game {
       startLineZ,
       totalLaps: this.totalLaps,
 
-      phase: 'waiting',
+      phase: 'lobby',
       countdownTimer: 0,
       goTimer: 0,
       raceTime: 0,
-      roomFull: false,
 
       playerName: this.localName,
       playerColor: this.localColor,
@@ -106,25 +105,29 @@ export class Game {
     };
   }
 
+  setLocalPlayerInfo(info) {
+    this.localId = info.id;
+    this.localName = info.name;
+    this.localColor = info.color;
+    this.localAccentColor = info.accentColor;
+    this.localSpawnX = info.spawnX;
+
+    this.state.playerName = info.name;
+    this.state.playerColor = info.color;
+    this.state.playerAccentColor = info.accentColor;
+    this.state.playerX = info.spawnX;
+  }
+
+  setLobbyMode() {
+    this.pendingInputs = [];
+    this.latchedPunchLeft = false;
+    this.latchedPunchRight = false;
+    this.remotePlayers.clear();
+    this.state = this.createInitialState();
+  }
+
   setupNetwork() {
     if (!this.socket) return;
-
-    this.socket.on('init', (info) => {
-      this.localId = info.id;
-      this.localName = info.name;
-      this.localColor = info.color;
-      this.localAccentColor = info.accentColor;
-      this.localSpawnX = info.spawnX;
-
-      this.state.playerName = info.name;
-      this.state.playerColor = info.color;
-      this.state.playerAccentColor = info.accentColor;
-      this.state.playerX = info.spawnX;
-    });
-
-    this.socket.on('roomFull', () => {
-      this.state.roomFull = true;
-    });
 
     this.socket.on('state', (snapshot) => {
       this.applyServerSnapshot(snapshot);
@@ -189,6 +192,7 @@ export class Game {
           remote.buffer.shift();
         }
 
+        remote.name = sp.name;
         remote.punchSide = sp.punchSide;
         remote.punchTimer = sp.punchTimer;
         remote.wobbleTimer = sp.wobbleTimer;
@@ -206,7 +210,6 @@ export class Game {
       }
     }
 
-    // Play audio cues for server combat events involving the local player
     if (snapshot.events) {
       for (const ev of snapshot.events) {
         if (ev.type === 'hit' && (ev.attackerId === this.localId || ev.targetId === this.localId)) {
@@ -217,7 +220,6 @@ export class Game {
       }
     }
 
-    // Build standings from authoritative server snapshot
     s.standings = [...snapshot.players]
       .sort((a, b) => a.rank - b.rank)
       .map((p) => ({
@@ -236,7 +238,7 @@ export class Game {
   reconcileLocalPlayer(sp) {
     const s = this.state;
 
-    // Authoritative server race & combat flags
+    s.playerName = sp.name;
     s.raceDistance = sp.raceDistance;
     s.lap = sp.lap;
     s.finished = sp.finished;
@@ -256,7 +258,6 @@ export class Game {
       return;
     }
 
-    // Discard acknowledged inputs, then re-simulate unacknowledged ones for prediction
     this.pendingInputs = this.pendingInputs.filter((item) => item.seq > sp.lastInputSeq);
 
     const reconciled = {
@@ -273,7 +274,6 @@ export class Game {
       this.stepPredictedBike(reconciled, item.controls, item.dt);
     }
 
-    // Smoothly correct tiny drift; snap immediately if server diverges sharply (e.g. hit/reset)
     const dx = reconciled.x - s.playerX;
     let dz = reconciled.position - s.position;
     if (dz > this.trackLength / 2) dz -= this.trackLength;
@@ -351,21 +351,20 @@ export class Game {
   }
 
   update(deltaTime) {
+    const s = this.state;
+    if (s.phase === 'lobby') return;
+
     const dt = Math.max(0, Math.min(deltaTime || 0, 0.05));
     const raw = this.input.getControls();
-    const s = this.state;
 
     const pressedRestart = raw.restart && !s.prevRestart;
     s.prevRestart = raw.restart;
-    if (pressedRestart) {
+    if (pressedRestart && (s.phase === 'finished' || s.finished)) {
       this.requestRestart();
     }
 
     this.interpolateRemotePlayers();
 
-    if (s.roomFull) return;
-
-    // Local timers for instant punch visual feedback
     s.punchCooldown = Math.max(0, s.punchCooldown - dt);
     s.punchTimer = Math.max(0, s.punchTimer - dt);
     if (s.punchTimer === 0) s.punchSide = 0;
@@ -397,8 +396,7 @@ export class Game {
       steer: (raw.right ? 1 : 0) - (raw.left ? 1 : 0),
     };
 
-    // Predict local player immediately for instant steering
-    if (s.phase === 'waiting' || (s.phase === 'racing' && !s.finished)) {
+    if (s.phase === 'racing' && !s.finished) {
       const seq = ++this.inputSeq;
       this.pendingInputs.push({ seq, dt, controls });
       if (this.pendingInputs.length > 60) {
@@ -427,7 +425,6 @@ export class Game {
       s.position = (s.position + s.speed * dt) % this.trackLength;
     }
 
-    // Send only inputs to the server at 30 Hz (or immediately on punch)
     this.sendTimer -= dt;
     if (
       this.socket &&

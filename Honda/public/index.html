@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Street Brawl Racers</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -13,10 +17,281 @@
       overflow: hidden;
       background: #000;
       font-family: sans-serif;
+      color: #f8fafc;
     }
 
     canvas {
       display: block;
+    }
+
+    #lobbyOverlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 6, 23, 0.78);
+      padding: 16px;
+    }
+
+    #lobbyOverlay[hidden] {
+      display: none;
+    }
+
+    .lobby-card {
+      width: 100%;
+      max-width: 460px;
+      background: #0f172a;
+      border: 2px solid #facc15;
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+    }
+
+    .lobby-title {
+      margin: 0 0 4px;
+      text-align: center;
+      font-size: 26px;
+      color: #facc15;
+      letter-spacing: 1px;
+    }
+
+    .lobby-subtitle {
+      margin: 0 0 20px;
+      text-align: center;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      color: #f8fafc;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: #facc15;
+    }
+
+    .code-input {
+      text-transform: uppercase;
+      font-family: monospace;
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 4px;
+      text-align: center;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 15px;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #facc15;
+      color: #0f172a;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #fde047;
+    }
+
+    .btn-secondary {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #7dd3fc;
+    }
+
+    .btn-ghost {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: #334155;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0;
+      color: #64748b;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #334155;
+    }
+
+    .join-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .join-row .code-input {
+      flex: 1;
+    }
+
+    .join-row .btn {
+      flex: 1.2;
+    }
+
+    .error-msg {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .room-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      background: #1e293b;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+
+    .room-code-badge {
+      font-family: monospace;
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 4px;
+      color: #facc15;
+    }
+
+    .player-list {
+      list-style: none;
+      margin: 0 0 16px;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #1e293b;
+      border-radius: 6px;
+      border: 1px solid #334155;
+    }
+
+    .player-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .player-name {
+      font-size: 15px;
+      font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-tag {
+      font-size: 11px;
+      color: #facc15;
+      font-weight: bold;
+      margin-left: 4px;
+    }
+
+    .ready-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      border-radius: 5px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #94a3b8;
+      cursor: default;
+      flex-shrink: 0;
+    }
+
+    .ready-btn.is-ready {
+      background: #16a34a;
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+
+    .ready-btn.is-self {
+      cursor: pointer;
+    }
+
+    .ready-btn.is-self:hover {
+      filter: brightness(1.12);
+    }
+
+    .room-status {
+      margin: 0 0 14px;
+      text-align: center;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .room-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     #restartBtn {
@@ -43,6 +318,79 @@
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
+
+  <div id="lobbyOverlay">
+    <div class="lobby-card">
+      <h1 class="lobby-title">STREET BRAWL RACERS</h1>
+      <p class="lobby-subtitle">2–4 Player Online Bike Combat Race</p>
+
+      <!-- Entry Screen: Create or Join -->
+      <div id="lobbyEntry">
+        <div class="field-group">
+          <label class="field-label" for="playerNameInput">Your Name</label>
+          <input
+            id="playerNameInput"
+            class="text-input"
+            type="text"
+            maxlength="16"
+            placeholder="Enter rider name"
+          />
+        </div>
+
+        <div id="passwordGroup" class="field-group" hidden>
+          <label class="field-label" for="roomPasswordInput">
+            Room Password (Required to Create)
+          </label>
+          <input
+            id="roomPasswordInput"
+            class="text-input"
+            type="password"
+            placeholder="Enter room password"
+          />
+        </div>
+
+        <button id="createRoomBtn" class="btn btn-primary">Create Room</button>
+
+        <div class="divider">or</div>
+
+        <div class="join-row">
+          <input
+            id="roomCodeInput"
+            class="text-input code-input"
+            type="text"
+            maxlength="4"
+            placeholder="CODE"
+          />
+          <button id="joinRoomBtn" class="btn btn-secondary">Join Room</button>
+        </div>
+      </div>
+
+      <!-- Room Screen: Player List, Ready Buttons, Host Start -->
+      <div id="lobbyRoom" hidden>
+        <div class="room-header">
+          <div>
+            <div class="field-label" style="margin-bottom: 2px;">Room Code</div>
+            <div id="roomCodeDisplay" class="room-code-badge">----</div>
+          </div>
+          <div id="roomCountDisplay" style="font-family: monospace; color: #94a3b8;">
+            1 / 4
+          </div>
+        </div>
+
+        <ul id="playerList" class="player-list"></ul>
+
+        <p id="roomStatusText" class="room-status"></p>
+
+        <div class="room-actions">
+          <button id="startRaceBtn" class="btn btn-primary" hidden>Start Race</button>
+          <button id="leaveRoomBtn" class="btn btn-ghost">Leave Room</button>
+        </div>
+      </div>
+
+      <div id="lobbyError" class="error-msg" hidden></div>
+    </div>
+  </div>
+
   <button id="restartBtn" hidden>Race Again</button>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="main.js"></script>

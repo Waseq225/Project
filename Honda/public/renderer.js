@@ -64,7 +64,6 @@ export class Renderer {
     let maxY = height;
     const visibleSegments = [];
 
-    // Pass 1: Project and draw road segments front-to-back
     for (let n = 0; n < drawCount; n++) {
       const segment = segments[(baseIndex + n) % totalSegments];
       const looped = segment.index < baseIndex;
@@ -130,7 +129,6 @@ export class Renderer {
       maxY = segment.p2.screen.y;
     }
 
-    // Pass 2: Draw props, start/finish banner, and other players back-to-front
     for (let i = visibleSegments.length - 1; i >= 0; i--) {
       const segment = visibleSegments[i];
 
@@ -151,10 +149,11 @@ export class Renderer {
       }
     }
 
-    // Pass 3: Local bike, HUD, overlays
+    if (state.phase === 'lobby') return;
+
     this.drawPlayerBike(ctx, width, height, state);
     this.drawHUD(ctx, width, state);
-    this.drawPhaseOverlays(ctx, width, height, state);
+    this.drawCountdownOverlay(ctx, width, height, state);
 
     if (state.phase === 'finished' || state.finished) {
       this.drawResultsScreen(ctx, width, height, state);
@@ -430,7 +429,6 @@ export class Renderer {
     );
     ctx.restore();
 
-    // Show each player's name above their bike
     if (bikeScale >= 0.08) {
       const tagY = screenY - 128 * bikeScale;
       this.drawNameTag(ctx, racer.name, screenX, tagY, racer.color);
@@ -473,7 +471,6 @@ export class Renderer {
 
     ctx.restore();
 
-    // Show local player's name above their bike
     this.drawNameTag(ctx, state.playerName, baseX, baseY - 128, state.playerColor);
   }
 
@@ -607,7 +604,6 @@ export class Renderer {
     ctx.fillStyle = '#e2e8f0';
     ctx.fillText(`TIME  ${this.formatTime(state.raceTime)}`, 28, 86);
 
-    // Top-right panel: Position + Online count
     const rankLabel = this.formatOrdinal(state.playerRank);
     const rankColors = {
       1: '#facc15',
@@ -628,9 +624,9 @@ export class Renderer {
     ctx.font = 'bold 34px monospace';
     ctx.fillText(`${rankLabel}`, width - 86, 44);
 
-    ctx.fillStyle = state.onlineCount >= 2 ? '#4ade80' : '#facc15';
+    ctx.fillStyle = '#4ade80';
     ctx.font = 'bold 12px monospace';
-    ctx.fillText(`PLAYERS: ${state.onlineCount}/4`, width - 86, 88);
+    ctx.fillText(`RACERS: ${state.onlineCount}`, width - 86, 88);
 
     if (state.wobbleTimer > 0 && state.phase === 'racing') {
       ctx.fillStyle = '#facc15';
@@ -654,38 +650,7 @@ export class Renderer {
     );
   }
 
-  drawPhaseOverlays(ctx, width, height, state) {
-    if (state.roomFull) {
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.8)';
-      ctx.fillRect(0, 0, width, height);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ef4444';
-      ctx.font = 'bold 36px sans-serif';
-      ctx.fillText('ROOM FULL (MAX 4 PLAYERS)', width / 2, height / 2);
-      return;
-    }
-
-    if (state.phase === 'waiting') {
-      ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-      ctx.fillRect(width / 2 - 260, 22, 520, 68);
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(width / 2 - 260, 22, 520, 68);
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(`WAITING FOR PLAYERS (${state.onlineCount}/4)`, width / 2, 32);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '14px sans-serif';
-      ctx.fillText('Open another tab at http://localhost:3000 to start racing!', width / 2, 58);
-      ctx.restore();
-      return;
-    }
-
+  drawCountdownOverlay(ctx, width, height, state) {
     let text = null;
     let color = '#facc15';
 
