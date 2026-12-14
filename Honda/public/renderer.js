@@ -1,3 +1,5 @@
+import { COMBAT_CONFIG } from './game.js';
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -41,7 +43,6 @@ export class Renderer {
     const nearZ = 20;
     const drawCount = Math.min(this.drawDistance, totalSegments - 1);
 
-    // Group rival bikes by their current segment for back-to-front rendering
     const rivalsBySegment = new Map();
     for (const rival of state.rivals) {
       const rivalPos = ((rival.position % trackLength) + trackLength) % trackLength;
@@ -50,7 +51,6 @@ export class Renderer {
       const zShift = segIndex < baseIndex ? trackLength : 0;
       const rivalCamZ = rivalPos + zShift - cameraZ;
 
-      // Skip bikes behind or too close to the camera plane
       if (rivalCamZ < 450) continue;
 
       if (!rivalsBySegment.has(segIndex)) {
@@ -209,7 +209,6 @@ export class Renderer {
     this.drawPolygon(ctx, x1 + w1, y1, x1 + w1 + r1, y1, x2 + w2 + r2, y2, x2 + w2, y2, rumbleColor);
 
     if (isStartLine) {
-      // Checkered start / finish strip across the road
       const cols = 10;
       const offset = segment.index % 2;
       for (let c = 0; c < cols; c++) {
@@ -276,12 +275,10 @@ export class Renderer {
     ctx.rect(0, 0, width, segment.clip);
     ctx.clip();
 
-    // Left & right support pillars
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(leftX - postW / 2, screenY - archH, postW, archH);
     ctx.fillRect(rightX - postW / 2, screenY - archH, postW, archH);
 
-    // Overhead banner board
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(leftX - postW / 2, screenY - archH, rightX - leftX + postW, bannerH);
 
@@ -391,7 +388,6 @@ export class Renderer {
     const screenY = p1.y + (p2.y - p1.y) * percent;
     const scale = (p1.scale + (p2.scale - p1.scale) * percent) * (width / 2);
 
-    // Matches player bike proportions (~110px tall in near foreground)
     const bikeScale = scale * 1.7;
     const bikeHeight = 110 * bikeScale;
 
@@ -410,7 +406,6 @@ export class Renderer {
     ctx.rect(0, 0, width, segment.clip);
     ctx.clip();
 
-    // Ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
     ctx.beginPath();
     ctx.ellipse(screenX, screenY + 2 * bikeScale, 26 * bikeScale, 7 * bikeScale, 0, 0, Math.PI * 2);
@@ -420,7 +415,20 @@ export class Renderer {
     ctx.scale(bikeScale, bikeScale);
     ctx.rotate(rival.lean * 0.22);
 
-    this.drawBikeShape(ctx, rival.color, rival.accentColor, false);
+    const punchProgress =
+      rival.punchTimer > 0
+        ? Math.sin((rival.punchTimer / COMBAT_CONFIG.punchDuration) * Math.PI)
+        : 0;
+
+    this.drawBikeShape(
+      ctx,
+      rival.color,
+      rival.accentColor,
+      false,
+      rival.punchSide,
+      punchProgress,
+      rival.hitFlashTimer > 0
+    );
 
     ctx.restore();
   }
@@ -442,12 +450,25 @@ export class Renderer {
     ctx.translate(baseX, baseY);
     ctx.rotate(state.lean * 0.22);
 
-    this.drawBikeShape(ctx, '#e63946', '#f8fafc', state.isBraking);
+    const punchProgress =
+      state.punchTimer > 0
+        ? Math.sin((state.punchTimer / COMBAT_CONFIG.punchDuration) * Math.PI)
+        : 0;
+
+    this.drawBikeShape(
+      ctx,
+      '#e63946',
+      '#f8fafc',
+      state.isBraking,
+      state.punchSide,
+      punchProgress,
+      state.hitFlashTimer > 0
+    );
 
     ctx.restore();
   }
 
-  drawBikeShape(ctx, bodyColor, stripeColor, isBraking) {
+  drawBikeShape(ctx, bodyColor, stripeColor, isBraking, punchSide, punchProgress, isFlashing) {
     // Exhaust pipes
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(-16, -34, 6, 22);
@@ -460,7 +481,7 @@ export class Renderer {
     ctx.fillRect(-5, -30, 10, 26);
 
     // Rear fairing
-    ctx.fillStyle = bodyColor;
+    ctx.fillStyle = isFlashing ? '#ffffff' : bodyColor;
     ctx.beginPath();
     ctx.moveTo(-16, -30);
     ctx.lineTo(16, -30);
@@ -485,7 +506,7 @@ export class Renderer {
     ctx.fillRect(22, -75, 10, 7);
 
     // Rider jacket
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = isFlashing ? '#fef08a' : '#1e293b';
     ctx.beginPath();
     ctx.moveTo(-18, -44);
     ctx.lineTo(18, -44);
@@ -495,12 +516,43 @@ export class Renderer {
     ctx.fill();
 
     // Shoulder pads
-    ctx.fillStyle = bodyColor;
+    ctx.fillStyle = isFlashing ? '#ffffff' : bodyColor;
     ctx.fillRect(-15, -80, 6, 14);
     ctx.fillRect(9, -80, 6, 14);
 
+    // Punching arm & fist
+    if (punchSide !== 0 && punchProgress > 0) {
+      const shoulderX = punchSide * 14;
+      const shoulderY = -76;
+      const fistX = shoulderX + punchSide * (34 * punchProgress);
+      const fistY = -78;
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(shoulderX, shoulderY);
+      ctx.lineTo(fistX, fistY);
+      ctx.stroke();
+
+      // Glove
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(fistX, fistY, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Motion streak
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fistX - punchSide * 12, fistY - 5);
+      ctx.lineTo(fistX + punchSide * 6, fistY);
+      ctx.lineTo(fistX - punchSide * 12, fistY + 5);
+      ctx.stroke();
+    }
+
     // Helmet
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = isFlashing ? '#ffffff' : '#f8fafc';
     ctx.beginPath();
     ctx.arc(0, -96, 14, 0, Math.PI * 2);
     ctx.fill();
@@ -508,6 +560,14 @@ export class Renderer {
     // Helmet stripe
     ctx.fillStyle = bodyColor;
     ctx.fillRect(-2, -110, 4, 26);
+
+    // Hit flash burst overlay
+    if (isFlashing) {
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+      ctx.beginPath();
+      ctx.arc(0, -64, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   drawHUD(ctx, width, state) {
@@ -535,7 +595,7 @@ export class Renderer {
     ctx.fillStyle = '#94a3b8';
     ctx.fillText(`TOTAL ${this.formatTime(state.raceTime)}`, 28, 110);
 
-    // Top-right panel: Race Position (1st / 2nd / 3rd / 4th)
+    // Top-right panel: Race Position
     const rankLabel = this.formatOrdinal(state.playerRank);
     const rankColors = {
       1: '#facc15',
@@ -556,8 +616,13 @@ export class Renderer {
     ctx.font = 'bold 34px monospace';
     ctx.fillText(`${rankLabel}`, width - 86, 44);
 
-    // Off-road indicator
-    if (state.isOffRoad && state.speed > 200 && state.phase === 'racing') {
+    // Status warning
+    if (state.wobbleTimer > 0 && state.phase === 'racing') {
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('KNOCKED OFF BALANCE!', width / 2, 24);
+    } else if (state.isOffRoad && state.speed > 200 && state.phase === 'racing') {
       ctx.fillStyle = '#ef4444';
       ctx.font = 'bold 20px sans-serif';
       ctx.textAlign = 'center';
@@ -566,9 +631,13 @@ export class Renderer {
 
     // Controls hint
     ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
     ctx.font = '13px sans-serif';
-    ctx.fillText('Up: Accelerate  |  Down: Brake  |  Left / Right: Steer', 16, 152);
+    ctx.fillText(
+      'Up: Accelerate  |  Down: Brake  |  Left / Right: Steer  |  Z / X: Punch Left / Right',
+      16,
+      152
+    );
   }
 
   drawCountdown(ctx, width, height, state) {
@@ -599,7 +668,6 @@ export class Renderer {
   }
 
   drawResultsScreen(ctx, width, height, state) {
-    // Dark backdrop
     ctx.fillStyle = 'rgba(2, 6, 23, 0.68)';
     ctx.fillRect(0, 0, width, height);
 
@@ -608,7 +676,6 @@ export class Renderer {
     const panelX = (width - panelW) / 2;
     const panelY = (height - panelH) / 2;
 
-    // Results card
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(panelX, panelY, panelW, panelH);
 
@@ -627,7 +694,6 @@ export class Renderer {
     ctx.font = '14px monospace';
     ctx.fillText(`3-LAP RACE COMPLETE`, width / 2, panelY + 58);
 
-    // Standings rows
     const rowStartY = panelY + 94;
     const rowH = 38;
 
@@ -644,7 +710,6 @@ export class Renderer {
       ctx.fillStyle = racer.isPlayer ? '#f8fafc' : '#cbd5e1';
       ctx.fillText(`${this.formatOrdinal(idx + 1)}`, panelX + 34, y + 4);
 
-      // Color swatch
       ctx.fillStyle = racer.color;
       ctx.fillRect(panelX + 90, y + 5, 14, 14);
 
