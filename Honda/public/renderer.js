@@ -43,20 +43,28 @@ export class Renderer {
     const nearZ = 20;
     const drawCount = Math.min(this.drawDistance, totalSegments - 1);
 
-    const rivalsBySegment = new Map();
-    for (const rival of state.rivals) {
-      const rivalPos = ((rival.position % trackLength) + trackLength) % trackLength;
-      const segIndex = Math.floor(rivalPos / segmentLength) % totalSegments;
-      const percent = (rivalPos % segmentLength) / segmentLength;
+    // Render remote players when multiplayer, or AI rivals when solo
+    const isMultiplayer = state.remotePlayers && state.remotePlayers.length > 0;
+    const activeRacers = isMultiplayer ? state.remotePlayers : state.rivals;
+
+    const racersBySegment = new Map();
+    for (const racer of activeRacers) {
+      const racerPos = ((racer.position % trackLength) + trackLength) % trackLength;
+      const segIndex = Math.floor(racerPos / segmentLength) % totalSegments;
+      const percent = (racerPos % segmentLength) / segmentLength;
       const zShift = segIndex < baseIndex ? trackLength : 0;
-      const rivalCamZ = rivalPos + zShift - cameraZ;
+      const racerCamZ = racerPos + zShift - cameraZ;
 
-      if (rivalCamZ < 450) continue;
+      if (racerCamZ < 450) continue;
 
-      if (!rivalsBySegment.has(segIndex)) {
-        rivalsBySegment.set(segIndex, []);
+      if (!racersBySegment.has(segIndex)) {
+        racersBySegment.set(segIndex, []);
       }
-      rivalsBySegment.get(segIndex).push({ rival, percent });
+      racersBySegment.get(segIndex).push({
+        racer,
+        percent,
+        showTag: isMultiplayer,
+      });
     }
 
     let x = 0;
@@ -132,7 +140,7 @@ export class Renderer {
       maxY = segment.p2.screen.y;
     }
 
-    // Pass 2: Draw roadside props, start/finish banner, and rival bikes back-to-front
+    // Pass 2: Draw props, start/finish banner, and other bikes back-to-front
     for (let i = visibleSegments.length - 1; i >= 0; i--) {
       const segment = visibleSegments[i];
 
@@ -144,11 +152,11 @@ export class Renderer {
         this.drawStartFinishBanner(ctx, width, segment, state);
       }
 
-      const segmentRivals = rivalsBySegment.get(segment.index);
-      if (segmentRivals) {
-        segmentRivals.sort((a, b) => b.percent - a.percent);
-        for (const item of segmentRivals) {
-          this.drawRivalBike(ctx, width, height, segment, item.rival, item.percent);
+      const segmentRacers = racersBySegment.get(segment.index);
+      if (segmentRacers) {
+        segmentRacers.sort((a, b) => b.percent - a.percent);
+        for (const item of segmentRacers) {
+          this.drawOtherBike(ctx, width, height, segment, item.racer, item.percent, item.showTag);
         }
       }
     }
@@ -378,13 +386,13 @@ export class Renderer {
     }
   }
 
-  drawRivalBike(ctx, width, height, segment, rival, percent) {
+  drawOtherBike(ctx, width, height, segment, racer, percent, showTag) {
     const p1 = segment.p1.screen;
     const p2 = segment.p2.screen;
 
     const roadX = p1.x + (p2.x - p1.x) * percent;
     const roadW = p1.w + (p2.w - p1.w) * percent;
-    const screenX = roadX + rival.x * roadW;
+    const screenX = roadX + racer.x * roadW;
     const screenY = p1.y + (p2.y - p1.y) * percent;
     const scale = (p1.scale + (p2.scale - p1.scale) * percent) * (width / 2);
 
@@ -411,24 +419,38 @@ export class Renderer {
     ctx.ellipse(screenX, screenY + 2 * bikeScale, 26 * bikeScale, 7 * bikeScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.save();
     ctx.translate(screenX, screenY);
     ctx.scale(bikeScale, bikeScale);
-    ctx.rotate(rival.lean * 0.22);
+    ctx.rotate(racer.lean * 0.22);
 
     const punchProgress =
-      rival.punchTimer > 0
-        ? Math.sin((rival.punchTimer / COMBAT_CONFIG.punchDuration) * Math.PI)
+      racer.punchTimer > 0
+        ? Math.sin((racer.punchTimer / COMBAT_CONFIG.punchDuration) * Math.PI)
         : 0;
 
     this.drawBikeShape(
       ctx,
-      rival.color,
-      rival.accentColor,
+      racer.color,
+      racer.accentColor,
       false,
-      rival.punchSide,
+      racer.punchSide,
       punchProgress,
-      rival.hitFlashTimer > 0
+      racer.hitFlashTimer > 0
     );
+    ctx.restore();
+
+    // Floating name badge for online human players
+    if (showTag && bikeScale >= 0.14) {
+      const tagY = screenY - 126 * bikeScale;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.fillRect(screenX - 18, tagY - 11, 36, 18);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(racer.name, screenX, tagY - 2);
+    }
 
     ctx.restore();
   }
@@ -457,8 +479,8 @@ export class Renderer {
 
     this.drawBikeShape(
       ctx,
-      '#e63946',
-      '#f8fafc',
+      state.playerColor || '#e63946',
+      state.playerAccentColor || '#f8fafc',
       state.isBraking,
       state.punchSide,
       punchProgress,
@@ -469,18 +491,15 @@ export class Renderer {
   }
 
   drawBikeShape(ctx, bodyColor, stripeColor, isBraking, punchSide, punchProgress, isFlashing) {
-    // Exhaust pipes
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(-16, -34, 6, 22);
     ctx.fillRect(10, -34, 6, 22);
 
-    // Rear tire
     ctx.fillStyle = '#111827';
     ctx.fillRect(-10, -34, 20, 34);
     ctx.fillStyle = '#374151';
     ctx.fillRect(-5, -30, 10, 26);
 
-    // Rear fairing
     ctx.fillStyle = isFlashing ? '#ffffff' : bodyColor;
     ctx.beginPath();
     ctx.moveTo(-16, -30);
@@ -490,22 +509,18 @@ export class Renderer {
     ctx.closePath();
     ctx.fill();
 
-    // Racing stripe
     ctx.fillStyle = stripeColor;
     ctx.fillRect(-3, -60, 6, 28);
 
-    // Brake / tail light
     ctx.fillStyle = isBraking ? '#ff2a2a' : '#7f1d1d';
     ctx.fillRect(-8, -36, 16, 6);
 
-    // Handlebars
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(-28, -74, 56, 5);
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(-32, -75, 10, 7);
     ctx.fillRect(22, -75, 10, 7);
 
-    // Rider jacket
     ctx.fillStyle = isFlashing ? '#fef08a' : '#1e293b';
     ctx.beginPath();
     ctx.moveTo(-18, -44);
@@ -515,12 +530,10 @@ export class Renderer {
     ctx.closePath();
     ctx.fill();
 
-    // Shoulder pads
     ctx.fillStyle = isFlashing ? '#ffffff' : bodyColor;
     ctx.fillRect(-15, -80, 6, 14);
     ctx.fillRect(9, -80, 6, 14);
 
-    // Punching arm & fist
     if (punchSide !== 0 && punchProgress > 0) {
       const shoulderX = punchSide * 14;
       const shoulderY = -76;
@@ -535,13 +548,11 @@ export class Renderer {
       ctx.lineTo(fistX, fistY);
       ctx.stroke();
 
-      // Glove
       ctx.fillStyle = '#facc15';
       ctx.beginPath();
       ctx.arc(fistX, fistY, 6, 0, Math.PI * 2);
       ctx.fill();
 
-      // Motion streak
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -551,17 +562,14 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Helmet
     ctx.fillStyle = isFlashing ? '#ffffff' : '#f8fafc';
     ctx.beginPath();
     ctx.arc(0, -96, 14, 0, Math.PI * 2);
     ctx.fill();
 
-    // Helmet stripe
     ctx.fillStyle = bodyColor;
     ctx.fillRect(-2, -110, 4, 26);
 
-    // Hit flash burst overlay
     if (isFlashing) {
       ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
       ctx.beginPath();
@@ -573,7 +581,7 @@ export class Renderer {
   drawHUD(ctx, width, state) {
     const kmh = Math.round((state.speed / state.maxSpeed) * 240);
 
-    // Top-left panel: Speed, Lap, and Time
+    // Top-left panel
     ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
     ctx.fillRect(16, 16, 250, 126);
 
@@ -595,7 +603,7 @@ export class Renderer {
     ctx.fillStyle = '#94a3b8';
     ctx.fillText(`TOTAL ${this.formatTime(state.raceTime)}`, 28, 110);
 
-    // Top-right panel: Race Position
+    // Top-right panel: Position + Online count
     const rankLabel = this.formatOrdinal(state.playerRank);
     const rankColors = {
       1: '#facc15',
@@ -605,7 +613,7 @@ export class Renderer {
     };
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
-    ctx.fillRect(width - 156, 16, 140, 74);
+    ctx.fillRect(width - 156, 16, 140, 94);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#94a3b8';
@@ -615,6 +623,10 @@ export class Renderer {
     ctx.fillStyle = rankColors[state.playerRank] || '#f8fafc';
     ctx.font = 'bold 34px monospace';
     ctx.fillText(`${rankLabel}`, width - 86, 44);
+
+    ctx.fillStyle = state.onlineCount > 1 ? '#4ade80' : '#94a3b8';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(`ONLINE: ${state.onlineCount || 1}`, width - 86, 88);
 
     // Status warning
     if (state.wobbleTimer > 0 && state.phase === 'racing') {
@@ -634,7 +646,7 @@ export class Renderer {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
     ctx.font = '13px sans-serif';
     ctx.fillText(
-      'Up: Accelerate  |  Down: Brake  |  Left / Right: Steer  |  Z / X: Punch Left / Right',
+      'Up: Accel | Down: Brake | Left/Right: Steer | Z/X: Punch | R: Sync Restart',
       16,
       152
     );
@@ -697,7 +709,7 @@ export class Renderer {
     const rowStartY = panelY + 94;
     const rowH = 38;
 
-    state.standings.forEach((racer, idx) => {
+    state.standings.slice(0, 4).forEach((racer, idx) => {
       const y = rowStartY + idx * rowH;
 
       if (racer.isPlayer) {

@@ -19,9 +19,10 @@ export const COMBAT_CONFIG = {
 };
 
 export class Game {
-  constructor(input, renderer) {
+  constructor(input, renderer, socket = null) {
     this.input = input;
     this.renderer = renderer;
+    this.socket = socket;
 
     const { segments, trackLength } = buildTrack();
     this.segments = segments;
@@ -29,7 +30,113 @@ export class Game {
     this.totalLaps = 3;
     this.audioCtx = null;
 
+    this.localId = null;
+    this.localName = 'You';
+    this.localColor = '#e63946';
+    this.localAccentColor = '#f8fafc';
+    this.localSpawnX = -0.35;
+
+    this.remotePlayers = new Map();
+    this.networkSendTimer = 0;
+
     this.state = this.createInitialState();
+    this.setupNetwork();
+  }
+
+  setupNetwork() {
+    if (!this.socket) return;
+
+    this.socket.on('init', (payload) => {
+      this.localId = payload.id;
+      this.localName = payload.name || 'You';
+      this.localColor = payload.color || '#e63946';
+      this.localAccentColor = payload.accentColor || '#f8fafc';
+      this.localSpawnX = payload.spawnX ?? -0.35;
+
+      this.state.playerName = this.localName;
+      this.state.playerColor = this.localColor;
+      this.state.playerAccentColor = this.localAccentColor;
+
+      if (this.state.phase === 'countdown') {
+        this.state.playerX = this.localSpawnX;
+      }
+
+      this.syncRemotePlayers(payload.players || []);
+    });
+
+    this.socket.on('playersState', (serverPlayers) => {
+      this.syncRemotePlayers(serverPlayers);
+    });
+
+    this.socket.on('playerLeft', (id) => {
+      this.remotePlayers.delete(id);
+    });
+
+    this.socket.on('gotHit', ({ side }) => {
+      if (this.state.phase === 'racing') {
+        this.applyHitToPlayer(side);
+      }
+    });
+
+    this.socket.on('restartRace', () => {
+      this.restart();
+    });
+  }
+
+  syncRemotePlayers(serverPlayers) {
+    const activeIds = new Set();
+
+    for (const p of serverPlayers) {
+      if (p.id === this.localId) continue;
+      activeIds.add(p.id);
+
+      const existing = this.remotePlayers.get(p.id);
+      if (!existing) {
+        this.remotePlayers.set(p.id, {
+          id: p.id,
+          name: p.name,
+          color: p.color,
+          accentColor: p.accentColor,
+          position: p.position,
+          targetPosition: p.position,
+          raceDistance: p.raceDistance,
+          x: p.x,
+          targetX: p.x,
+          speed: p.speed,
+          lean: p.lean,
+          targetLean: p.lean,
+          punchSide: p.punchSide || 0,
+          punchTimer: p.punchTimer || 0,
+          wobbleTimer: p.wobbleTimer || 0,
+          hitFlashTimer: p.hitFlashTimer || 0,
+          lap: p.lap || 1,
+          finished: Boolean(p.finished),
+          finishTime: p.finishTime ?? null,
+        });
+      } else {
+        existing.targetPosition = p.position;
+        existing.raceDistance = p.raceDistance;
+        existing.targetX = p.x;
+        existing.speed = p.speed;
+        existing.targetLean = p.lean;
+        existing.punchSide = p.punchSide || 0;
+        existing.punchTimer = Math.max(existing.punchTimer, p.punchTimer || 0);
+        existing.wobbleTimer = p.wobbleTimer || 0;
+        existing.hitFlashTimer = Math.max(existing.hitFlashTimer, p.hitFlashTimer || 0);
+        existing.lap = p.lap || 1;
+        existing.finished = Boolean(p.finished);
+        existing.finishTime = p.finishTime ?? null;
+      }
+    }
+
+    for (const id of this.remotePlayers.keys()) {
+      if (!activeIds.has(id)) {
+        this.remotePlayers.delete(id);
+      }
+    }
+
+    this.state.remotePlayers = Array.from(this.remotePlayers.values());
+    this.state.onlineCount = this.remotePlayers.size + 1;
   }
 
   createInitialState() {
@@ -50,7 +157,10 @@ export class Game {
       goTimer: 0,
       raceTime: 0,
 
-      // Player state
+      // Local player state
+      playerName: this.localName,
+      playerColor: this.localColor,
+      playerAccentColor: this.localAccentColor,
       position: playerStartZ,
       raceDistance: playerStartZ - startLineZ,
       speed: 0,
@@ -61,21 +171,22 @@ export class Game {
       coastDecel: 1100,
       offRoadDecel: 5800,
 
-      playerX: -0.35,
+      playerX: this.localSpawnX,
       steerSpeed: 2.0,
       centrifugal: 0.45,
       lean: 0,
       isBraking: false,
       isOffRoad: false,
 
-      // Player combat state
+      // Combat state
       punchCooldown: 0,
       punchTimer: 0,
-      punchSide: 0, // -1 = left, +1 = right
+      punchSide: 0,
       wobbleTimer: 0,
       hitFlashTimer: 0,
       prevPunchLeft: false,
       prevPunchRight: false,
+      prevRestart: false,
 
       lap: 1,
       lapTime: 0,
@@ -84,14 +195,16 @@ export class Game {
       finished: false,
       finishTime: null,
 
-      // 3 AI rival bikes
+      // Solo AI rivals (active when no remote human players are connected)
       rivals: [
         this.createRival('Viper', '#06b6d4', '#0e7490', 10, 0.45, 6050, 0.8, 0.0),
         this.createRival('Blaze', '#f97316', '#c2410c', 8, -0.45, 5750, 1.1, 2.1),
         this.createRival('Volt', '#a855f7', '#7e22ce', 6, 0.25, 5420, 0.95, 4.2),
       ],
 
-      playerRank: 4,
+      remotePlayers: Array.from(this.remotePlayers.values()),
+      onlineCount: this.remotePlayers.size + 1,
+      playerRank: 1,
       standings: [],
     };
   }
@@ -128,13 +241,51 @@ export class Game {
     };
   }
 
+  requestRestart() {
+    if (this.socket && this.socket.connected) {
+      this.socket.emit('requestRestart');
+    } else {
+      this.restart();
+    }
+  }
+
   restart() {
+    const startLineZ = START_SEGMENT * SEGMENT_LENGTH;
+    const playerStartZ = (START_SEGMENT - 8) * SEGMENT_LENGTH;
+
+    for (const remote of this.remotePlayers.values()) {
+      remote.position = playerStartZ;
+      remote.targetPosition = playerStartZ;
+      remote.raceDistance = playerStartZ - startLineZ;
+      remote.speed = 0;
+      remote.lean = 0;
+      remote.targetLean = 0;
+      remote.punchSide = 0;
+      remote.punchTimer = 0;
+      remote.wobbleTimer = 0;
+      remote.hitFlashTimer = 0;
+      remote.lap = 1;
+      remote.finished = false;
+      remote.finishTime = null;
+    }
+
     this.state = this.createInitialState();
   }
 
   update(deltaTime) {
     const dt = Math.max(0, Math.min(deltaTime || 0, 0.05));
+    const controls = this.input.getControls();
     const s = this.state;
+
+    // Press R to restart (syncs across all connected Socket.IO tabs)
+    const pressedRestart = controls.restart && !s.prevRestart;
+    s.prevRestart = controls.restart;
+    if (pressedRestart) {
+      this.requestRestart();
+      return;
+    }
+
+    this.updateRemotePlayers(dt);
 
     if (s.phase === 'countdown') {
       s.countdownTimer -= dt;
@@ -144,6 +295,7 @@ export class Game {
         s.goTimer = 0.9;
       }
       this.updateStandings();
+      this.sendNetworkUpdate(dt);
       return;
     }
 
@@ -151,11 +303,15 @@ export class Game {
       s.goTimer = Math.max(0, s.goTimer - dt);
     }
 
+    const isSolo = this.remotePlayers.size === 0;
+
     if (s.phase === 'racing') {
       s.raceTime += dt;
-      this.updatePlayer(dt);
-      this.updateRivals(dt);
-      this.resolveRivalBumps();
+      this.updatePlayer(dt, controls);
+      if (isSolo) {
+        this.updateRivals(dt);
+      }
+      this.resolveBikeBumps(isSolo);
       this.updateStandings();
 
       if (s.finished) {
@@ -169,22 +325,78 @@ export class Game {
       s.hitFlashTimer = Math.max(0, s.hitFlashTimer - dt);
       s.wobbleTimer = Math.max(0, s.wobbleTimer - dt);
       s.position = (s.position + s.speed * dt) % s.trackLength;
-      this.updateRivals(dt);
+      if (isSolo) {
+        this.updateRivals(dt);
+      }
     }
+
+    this.sendNetworkUpdate(dt);
   }
 
-  updatePlayer(dt) {
-    const controls = this.input.getControls();
+  sendNetworkUpdate(dt) {
+    if (!this.socket || !this.socket.connected) return;
+
+    this.networkSendTimer -= dt;
+    if (this.networkSendTimer > 0) return;
+    this.networkSendTimer = 0.033; // ~30 Hz
+
+    const s = this.state;
+    this.socket.emit('playerUpdate', {
+      position: s.position,
+      raceDistance: s.raceDistance,
+      x: s.playerX,
+      speed: s.speed,
+      lean: s.lean,
+      punchSide: s.punchSide,
+      punchTimer: s.punchTimer,
+      wobbleTimer: s.wobbleTimer,
+      hitFlashTimer: s.hitFlashTimer,
+      lap: s.lap,
+      finished: s.finished,
+      finishTime: s.finishTime,
+    });
+  }
+
+  updateRemotePlayers(dt) {
     const s = this.state;
 
-    // Combat timers
+    for (const remote of this.remotePlayers.values()) {
+      remote.punchTimer = Math.max(0, remote.punchTimer - dt);
+      if (remote.punchTimer === 0) remote.punchSide = 0;
+      remote.hitFlashTimer = Math.max(0, remote.hitFlashTimer - dt);
+
+      // Predict forward motion between packets and smoothly reconcile
+      remote.position = (remote.position + remote.speed * dt) % s.trackLength;
+
+      let dz = remote.targetPosition - remote.position;
+      if (dz > s.trackLength / 2) dz -= s.trackLength;
+      if (dz < -s.trackLength / 2) dz += s.trackLength;
+
+      if (Math.abs(dz) > 1500) {
+        remote.position = remote.targetPosition;
+      } else {
+        remote.position =
+          (((remote.position + dz * Math.min(1, 12 * dt)) % s.trackLength) + s.trackLength) %
+          s.trackLength;
+      }
+
+      remote.x += (remote.targetX - remote.x) * Math.min(1, 14 * dt);
+      remote.lean += (remote.targetLean - remote.lean) * Math.min(1, 14 * dt);
+    }
+
+    s.remotePlayers = Array.from(this.remotePlayers.values());
+    s.onlineCount = this.remotePlayers.size + 1;
+  }
+
+  updatePlayer(dt, controls) {
+    const s = this.state;
+
     s.punchCooldown = Math.max(0, s.punchCooldown - dt);
     s.punchTimer = Math.max(0, s.punchTimer - dt);
     if (s.punchTimer === 0) s.punchSide = 0;
     s.hitFlashTimer = Math.max(0, s.hitFlashTimer - dt);
     s.wobbleTimer = Math.max(0, s.wobbleTimer - dt);
 
-    // Handle player punch input (edge-triggered on Z / X)
     const pressedLeft = controls.punchLeft && !s.prevPunchLeft;
     const pressedRight = controls.punchRight && !s.prevPunchRight;
     s.prevPunchLeft = controls.punchLeft;
@@ -198,7 +410,6 @@ export class Game {
       }
     }
 
-    // Acceleration / braking / coasting
     s.isBraking = controls.brake && s.speed > 0;
 
     if (controls.brake) {
@@ -211,7 +422,6 @@ export class Game {
 
     s.speed = Math.max(0, Math.min(s.maxSpeed, s.speed));
 
-    // Cap speed while wobbling off balance
     if (s.wobbleTimer > 0) {
       const wobbleCap = s.maxSpeed * COMBAT_CONFIG.wobbleSpeedCap;
       if (s.speed > wobbleCap) {
@@ -219,13 +429,11 @@ export class Game {
       }
     }
 
-    // Off-road slowdown
     s.isOffRoad = Math.abs(s.playerX) > 1.0;
     if (s.isOffRoad && s.speed > s.offRoadMaxSpeed) {
       s.speed = Math.max(s.offRoadMaxSpeed, s.speed - s.offRoadDecel * dt);
     }
 
-    // Steering & lean
     const steerInput = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
     const speedPercent = s.speed / s.maxSpeed;
     const steerFactor = Math.min(1, s.speed / 1000);
@@ -241,7 +449,6 @@ export class Game {
       s.lean += (targetLean - s.lean) * Math.min(1, 10 * dt);
     }
 
-    // Centrifugal force on curves
     const safePos = ((s.position % s.trackLength) + s.trackLength) % s.trackLength;
     const baseIndex = Math.floor(safePos / s.segmentLength) % s.segments.length;
     const baseSegment = s.segments[baseIndex];
@@ -249,7 +456,6 @@ export class Game {
     s.playerX -= dt * speedPercent * baseSegment.curve * s.centrifugal;
     s.playerX = Math.max(-2.2, Math.min(2.2, s.playerX));
 
-    // Advance along track
     const step = s.speed * dt;
     s.position = (safePos + step) % s.trackLength;
     s.raceDistance += step;
@@ -284,10 +490,20 @@ export class Game {
 
     let landedHit = false;
 
-    for (const rival of s.rivals) {
-      if (this.isTargetInSideRange(s.position, s.playerX, rival.position, rival.x, side)) {
-        this.applyHitToRival(rival, side);
-        landedHit = true;
+    if (this.remotePlayers.size === 0) {
+      for (const rival of s.rivals) {
+        if (this.isTargetInSideRange(s.position, s.playerX, rival.position, rival.x, side)) {
+          this.applyHitToRival(rival, side);
+          landedHit = true;
+        }
+      }
+    } else if (this.socket && this.socket.connected) {
+      for (const remote of this.remotePlayers.values()) {
+        if (this.isTargetInSideRange(s.position, s.playerX, remote.position, remote.x, side)) {
+          remote.hitFlashTimer = COMBAT_CONFIG.hitFlashDuration;
+          this.socket.emit('punchHit', { targetId: remote.id, side });
+          landedHit = true;
+        }
       }
     }
 
@@ -336,7 +552,6 @@ export class Game {
       rival.hitFlashTimer = Math.max(0, rival.hitFlashTimer - dt);
       rival.wobbleTimer = Math.max(0, rival.wobbleTimer - dt);
 
-      // Speed control (capped if wobbling from a punch)
       const speedWave = Math.sin(s.raceTime * rival.laneFreq + rival.phaseOffset) * 260;
       let targetSpeed = rival.baseSpeed + speedWave;
 
@@ -350,7 +565,6 @@ export class Game {
         rival.speed = Math.max(targetSpeed, rival.speed - 1400 * dt);
       }
 
-      // Lane drift or off-balance wobble
       if (rival.wobbleTimer > 0) {
         const wobbleWave = Math.sin(rival.wobbleTimer * 24);
         rival.x = Math.max(
@@ -378,7 +592,6 @@ export class Game {
         rival.lean += (steerDir * 0.7 - rival.lean) * Math.min(1, 8 * dt);
       }
 
-      // Rival AI occasionally punches the player if close beside them
       if (s.phase === 'racing' && rival.wobbleTimer <= 0 && rival.punchCooldown <= 0) {
         rival.aiPunchTimer -= dt;
         if (rival.aiPunchTimer <= 0) {
@@ -411,23 +624,23 @@ export class Game {
     }
   }
 
-  resolveRivalBumps() {
+  resolveBikeBumps(isSolo) {
     const s = this.state;
+    const others = isSolo ? s.rivals : Array.from(this.remotePlayers.values());
 
-    for (const rival of s.rivals) {
-      let dz = rival.position - s.position;
+    for (const other of others) {
+      let dz = other.position - s.position;
       if (dz > s.trackLength / 2) dz -= s.trackLength;
       if (dz < -s.trackLength / 2) dz += s.trackLength;
 
-      if (Math.abs(dz) < 130 && Math.abs(rival.x - s.playerX) < 0.19) {
-        const pushDir = s.playerX <= rival.x ? -1 : 1;
+      if (Math.abs(dz) < 130 && Math.abs(other.x - s.playerX) < 0.19) {
+        const pushDir = s.playerX <= other.x ? -1 : 1;
         s.playerX = Math.max(-2.1, Math.min(2.1, s.playerX + pushDir * 0.08));
         s.speed *= 0.88;
       }
     }
   }
 
-  // Sound effect placeholder (uses lightweight Web Audio synth; swap in audio files later)
   playSound(type) {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -473,17 +686,20 @@ export class Game {
 
   updateStandings() {
     const s = this.state;
+    const isSolo = this.remotePlayers.size === 0;
+    const opponents = isSolo ? s.rivals : Array.from(this.remotePlayers.values());
+
     const racers = [
       {
-        name: 'You',
+        name: `${s.playerName} (You)`,
         isPlayer: true,
-        color: '#e63946',
+        color: s.playerColor,
         raceDistance: s.raceDistance,
         finished: s.finished,
         finishTime: s.finishTime,
         speed: s.speed,
       },
-      ...s.rivals.map((r) => ({
+      ...opponents.map((r) => ({
         name: r.name,
         isPlayer: false,
         color: r.color,

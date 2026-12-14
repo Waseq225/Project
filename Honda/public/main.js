@@ -5,12 +5,13 @@ import { Game } from './game.js';
 const canvas = document.getElementById('gameCanvas');
 const restartBtn = document.getElementById('restartBtn');
 
+const socket = typeof window.io === 'function' ? window.io() : null;
 const input = new Input();
 const renderer = new Renderer(canvas);
-const game = new Game(input, renderer);
+const game = new Game(input, renderer, socket);
 
 restartBtn.addEventListener('click', () => {
-  game.restart();
+  game.requestRestart();
 });
 
 function handleResize() {

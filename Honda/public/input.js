@@ -30,6 +30,7 @@ export class Input {
       right: this.isPressed('ArrowRight') || this.isPressed('KeyD'),
       punchLeft: this.isPressed('KeyZ'),
       punchRight: this.isPressed('KeyX'),
+      restart: this.isPressed('KeyR'),
     };
   }
 }
