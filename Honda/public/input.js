@@ -24,11 +24,10 @@ export class Input {
 
   getControls() {
     return {
-      forward: this.isPressed('KeyW') || this.isPressed('ArrowUp'),
-      backward: this.isPressed('KeyS') || this.isPressed('ArrowDown'),
-      left: this.isPressed('KeyA') || this.isPressed('ArrowLeft'),
-      right: this.isPressed('KeyD') || this.isPressed('ArrowRight'),
-      boost: this.isPressed('Space') || this.isPressed('ShiftLeft'),
+      accelerate: this.isPressed('ArrowUp') || this.isPressed('W'),
+      brake: this.isPressed('ArrowDown') || this.isPressed('S'),
+      left: this.isPressed('ArrowLeft') || this.isPressed('A'),
+      right: this.isPressed('ArrowRight') || this.isPressed('D'),
     };
   }
 }

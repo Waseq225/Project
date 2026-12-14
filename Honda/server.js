@@ -10,7 +10,14 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 
 // Serve static files from /public
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(
+  express.static(path.join(__dirname, 'public'), {
+    etag: false,
+    setHeaders: (res) => {
+      res.setHeader('Cache-Control', 'no-store');
+    },
+  })
+);
 
 // Socket.IO attached to the same server (not used yet)
 io.on('connection', (socket) => {
