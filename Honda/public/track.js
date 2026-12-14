@@ -1,5 +1,6 @@
 export const SEGMENT_LENGTH = 200;
 export const RUMBLE_LENGTH = 3;
+export const START_SEGMENT = 12;
 
 /**
  * Edit this array to customize the course:
@@ -48,7 +49,6 @@ export function buildTrack(sections = TRACK_DATA) {
     for (let i = 0; i < length; i++) {
       const index = segments.length;
 
-      // Smooth curve entry and exit
       let segCurve = curve;
       if (i < enter && enter > 0) {
         segCurve = easeIn(0, curve, i / enter);
@@ -56,11 +56,9 @@ export function buildTrack(sections = TRACK_DATA) {
         segCurve = easeOut(curve, 0, (i - enter - hold) / exit);
       }
 
-      // Smooth hill elevation
       const prevY = i === 0 ? startY : easeInOut(startY, endY, i / length);
       const nextY = easeInOut(startY, endY, (i + 1) / length);
 
-      // Roadside objects spaced along the section
       const sprites = [];
       if (props === 'trees' && i % 6 === 0) {
         sprites.push({ type: 'tree', offset: -1.55 });
@@ -82,6 +80,8 @@ export function buildTrack(sections = TRACK_DATA) {
         index,
         curve: segCurve,
         color: Math.floor(index / RUMBLE_LENGTH) % 2 === 0 ? 'light' : 'dark',
+        isStartLine: index === START_SEGMENT || index === START_SEGMENT + 1,
+        isBanner: index === START_SEGMENT,
         sprites,
         clip: 0,
         p1: {
@@ -102,7 +102,6 @@ export function buildTrack(sections = TRACK_DATA) {
     appendSection(section);
   }
 
-  // Automatically bring elevation back to 0 if edited sections don't balance out
   if (Math.abs(currentY) > 1) {
     appendSection({
       length: 40,

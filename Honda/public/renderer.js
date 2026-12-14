@@ -41,6 +41,24 @@ export class Renderer {
     const nearZ = 20;
     const drawCount = Math.min(this.drawDistance, totalSegments - 1);
 
+    // Group rival bikes by their current segment for back-to-front rendering
+    const rivalsBySegment = new Map();
+    for (const rival of state.rivals) {
+      const rivalPos = ((rival.position % trackLength) + trackLength) % trackLength;
+      const segIndex = Math.floor(rivalPos / segmentLength) % totalSegments;
+      const percent = (rivalPos % segmentLength) / segmentLength;
+      const zShift = segIndex < baseIndex ? trackLength : 0;
+      const rivalCamZ = rivalPos + zShift - cameraZ;
+
+      // Skip bikes behind or too close to the camera plane
+      if (rivalCamZ < 450) continue;
+
+      if (!rivalsBySegment.has(segIndex)) {
+        rivalsBySegment.set(segIndex, []);
+      }
+      rivalsBySegment.get(segIndex).push({ rival, percent });
+    }
+
     let x = 0;
     let dx = -(baseSegment.curve * basePercent);
     let maxY = height;
@@ -114,17 +132,35 @@ export class Renderer {
       maxY = segment.p2.screen.y;
     }
 
-    // Pass 2: Roadside props back-to-front
+    // Pass 2: Draw roadside props, start/finish banner, and rival bikes back-to-front
     for (let i = visibleSegments.length - 1; i >= 0; i--) {
       const segment = visibleSegments[i];
+
       for (const sprite of segment.sprites) {
         this.drawSprite(ctx, width, segment, sprite);
       }
+
+      if (segment.isBanner) {
+        this.drawStartFinishBanner(ctx, width, segment, state);
+      }
+
+      const segmentRivals = rivalsBySegment.get(segment.index);
+      if (segmentRivals) {
+        segmentRivals.sort((a, b) => b.percent - a.percent);
+        for (const item of segmentRivals) {
+          this.drawRivalBike(ctx, width, height, segment, item.rival, item.percent);
+        }
+      }
     }
 
-    // Pass 3: Player motorbike & HUD
+    // Pass 3: Player motorbike, HUD, countdown, and results screen
     this.drawPlayerBike(ctx, width, height, state);
-    this.drawHUD(ctx, state);
+    this.drawHUD(ctx, width, state);
+    this.drawCountdown(ctx, width, height, state);
+
+    if (state.phase === 'finished') {
+      this.drawResultsScreen(ctx, width, height, state);
+    }
   }
 
   projectCamSpace(screenOut, camX, camY, camZ, width, height) {
@@ -148,7 +184,7 @@ export class Renderer {
   }
 
   drawSegment(ctx, width, segment) {
-    const { p1, p2, color } = segment;
+    const { p1, p2, color, isStartLine } = segment;
     const isLight = color === 'light';
 
     const grassColor = isLight ? '#2e8b44' : '#237035';
@@ -171,6 +207,28 @@ export class Renderer {
 
     this.drawPolygon(ctx, x1 - w1 - r1, y1, x1 - w1, y1, x2 - w2, y2, x2 - w2 - r2, y2, rumbleColor);
     this.drawPolygon(ctx, x1 + w1, y1, x1 + w1 + r1, y1, x2 + w2 + r2, y2, x2 + w2, y2, rumbleColor);
+
+    if (isStartLine) {
+      // Checkered start / finish strip across the road
+      const cols = 10;
+      const offset = segment.index % 2;
+      for (let c = 0; c < cols; c++) {
+        const tLeft = -1 + (2 * c) / cols;
+        const tRight = -1 + (2 * (c + 1)) / cols;
+        const checkColor = (c + offset) % 2 === 0 ? '#f8fafc' : '#0f172a';
+
+        this.drawPolygon(
+          ctx,
+          x1 + tLeft * w1, y1,
+          x1 + tRight * w1, y1,
+          x2 + tRight * w2, y2,
+          x2 + tLeft * w2, y2,
+          checkColor
+        );
+      }
+      return;
+    }
+
     this.drawPolygon(ctx, x1 - w1, y1, x1 + w1, y1, x2 + w2, y2, x2 - w2, y2, roadColor);
 
     if (isLight) {
@@ -196,6 +254,53 @@ export class Renderer {
         '#f8fafc'
       );
     }
+  }
+
+  drawStartFinishBanner(ctx, width, segment, state) {
+    const p1 = segment.p1.screen;
+    const scale = p1.scale * (width / 2);
+    const screenY = p1.y;
+
+    if (screenY <= 0 || segment.clip <= 0) return;
+
+    const archH = 920 * scale;
+    const bannerH = 220 * scale;
+    const postW = Math.max(2, 55 * scale);
+    const leftX = p1.x - p1.w * 1.15;
+    const rightX = p1.x + p1.w * 1.15;
+
+    if (screenY - archH >= segment.clip || archH < 8) return;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, width, segment.clip);
+    ctx.clip();
+
+    // Left & right support pillars
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(leftX - postW / 2, screenY - archH, postW, archH);
+    ctx.fillRect(rightX - postW / 2, screenY - archH, postW, archH);
+
+    // Overhead banner board
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(leftX - postW / 2, screenY - archH, rightX - leftX + postW, bannerH);
+
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = Math.max(1, 10 * scale);
+    ctx.strokeRect(leftX - postW / 2, screenY - archH, rightX - leftX + postW, bannerH);
+
+    const fontSize = Math.floor(130 * scale);
+    if (fontSize >= 8) {
+      const label =
+        state.lap >= state.totalLaps && state.raceDistance > 0 ? 'FINISH' : 'START';
+      ctx.fillStyle = '#facc15';
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, p1.x, screenY - archH + bannerH / 2);
+    }
+
+    ctx.restore();
   }
 
   drawPolygon(ctx, x1, y1, x2, y2, x3, y3, x4, y4, color) {
@@ -276,6 +381,50 @@ export class Renderer {
     }
   }
 
+  drawRivalBike(ctx, width, height, segment, rival, percent) {
+    const p1 = segment.p1.screen;
+    const p2 = segment.p2.screen;
+
+    const roadX = p1.x + (p2.x - p1.x) * percent;
+    const roadW = p1.w + (p2.w - p1.w) * percent;
+    const screenX = roadX + rival.x * roadW;
+    const screenY = p1.y + (p2.y - p1.y) * percent;
+    const scale = (p1.scale + (p2.scale - p1.scale) * percent) * (width / 2);
+
+    // Matches player bike proportions (~110px tall in near foreground)
+    const bikeScale = scale * 1.7;
+    const bikeHeight = 110 * bikeScale;
+
+    if (
+      bikeScale <= 0.015 ||
+      screenY <= 0 ||
+      screenY > height + 140 ||
+      segment.clip <= 0 ||
+      screenY - bikeHeight >= segment.clip
+    ) {
+      return;
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, width, segment.clip);
+    ctx.clip();
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.beginPath();
+    ctx.ellipse(screenX, screenY + 2 * bikeScale, 26 * bikeScale, 7 * bikeScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(screenX, screenY);
+    ctx.scale(bikeScale, bikeScale);
+    ctx.rotate(rival.lean * 0.22);
+
+    this.drawBikeShape(ctx, rival.color, rival.accentColor, false);
+
+    ctx.restore();
+  }
+
   drawPlayerBike(ctx, width, height, state) {
     const speedRatio = state.speed / state.maxSpeed;
     const bounceAmp = state.isOffRoad ? 4.5 : 1.5;
@@ -284,17 +433,21 @@ export class Renderer {
     const baseX = width / 2;
     const baseY = height - 28 + bounce;
 
-    // Ground shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath();
     ctx.ellipse(baseX, height - 22, 28, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
-    // Pivot around rear wheel contact point so leaning feels grounded
     ctx.translate(baseX, baseY);
     ctx.rotate(state.lean * 0.22);
 
+    this.drawBikeShape(ctx, '#e63946', '#f8fafc', state.isBraking);
+
+    ctx.restore();
+  }
+
+  drawBikeShape(ctx, bodyColor, stripeColor, isBraking) {
     // Exhaust pipes
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(-16, -34, 6, 22);
@@ -306,8 +459,8 @@ export class Renderer {
     ctx.fillStyle = '#374151';
     ctx.fillRect(-5, -30, 10, 26);
 
-    // Bike body / rear fairing
-    ctx.fillStyle = '#e63946';
+    // Rear fairing
+    ctx.fillStyle = bodyColor;
     ctx.beginPath();
     ctx.moveTo(-16, -30);
     ctx.lineTo(16, -30);
@@ -317,11 +470,11 @@ export class Renderer {
     ctx.fill();
 
     // Racing stripe
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = stripeColor;
     ctx.fillRect(-3, -60, 6, 28);
 
     // Brake / tail light
-    ctx.fillStyle = state.isBraking ? '#ff2a2a' : '#7f1d1d';
+    ctx.fillStyle = isBraking ? '#ff2a2a' : '#7f1d1d';
     ctx.fillRect(-8, -36, 16, 6);
 
     // Handlebars
@@ -331,7 +484,7 @@ export class Renderer {
     ctx.fillRect(-32, -75, 10, 7);
     ctx.fillRect(22, -75, 10, 7);
 
-    // Rider torso / jacket
+    // Rider jacket
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();
     ctx.moveTo(-18, -44);
@@ -341,30 +494,28 @@ export class Renderer {
     ctx.closePath();
     ctx.fill();
 
-    // Jacket shoulder accent
-    ctx.fillStyle = '#e63946';
+    // Shoulder pads
+    ctx.fillStyle = bodyColor;
     ctx.fillRect(-15, -80, 6, 14);
     ctx.fillRect(9, -80, 6, 14);
 
-    // Rider helmet
+    // Helmet
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
     ctx.arc(0, -96, 14, 0, Math.PI * 2);
     ctx.fill();
 
     // Helmet stripe
-    ctx.fillStyle = '#e63946';
+    ctx.fillStyle = bodyColor;
     ctx.fillRect(-2, -110, 4, 26);
-
-    ctx.restore();
   }
 
-  drawHUD(ctx, state) {
+  drawHUD(ctx, width, state) {
     const kmh = Math.round((state.speed / state.maxSpeed) * 240);
 
-    // Top-left panel: Speed & Lap Time
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-    ctx.fillRect(16, 16, 250, 114);
+    // Top-left panel: Speed, Lap, and Time
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
+    ctx.fillRect(16, 16, 250, 126);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -375,30 +526,142 @@ export class Renderer {
 
     ctx.font = 'bold 16px monospace';
     ctx.fillStyle = '#facc15';
-    ctx.fillText(`LAP ${state.lap}`, 28, 60);
+    ctx.fillText(`LAP   ${state.lap} / ${state.totalLaps}`, 28, 60);
 
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(`TIME  ${this.formatTime(state.lapTime)}`, 28, 82);
+    ctx.fillText(`TIME  ${this.formatTime(state.lapTime)}`, 28, 84);
 
-    if (state.bestLapTime !== null) {
-      ctx.font = '13px monospace';
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText(`BEST  ${this.formatTime(state.bestLapTime)}`, 28, 106);
-    }
+    ctx.font = '13px monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`TOTAL ${this.formatTime(state.raceTime)}`, 28, 110);
 
-    // Off-road warning
-    if (state.isOffRoad && state.speed > 200) {
+    // Top-right panel: Race Position (1st / 2nd / 3rd / 4th)
+    const rankLabel = this.formatOrdinal(state.playerRank);
+    const rankColors = {
+      1: '#facc15',
+      2: '#e2e8f0',
+      3: '#fb923c',
+      4: '#94a3b8',
+    };
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
+    ctx.fillRect(width - 156, 16, 140, 74);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('POSITION', width - 86, 24);
+
+    ctx.fillStyle = rankColors[state.playerRank] || '#f8fafc';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText(`${rankLabel}`, width - 86, 44);
+
+    // Off-road indicator
+    if (state.isOffRoad && state.speed > 200 && state.phase === 'racing') {
       ctx.fillStyle = '#ef4444';
-      ctx.font = 'bold 18px sans-serif';
+      ctx.font = 'bold 20px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('OFF ROAD!', this.canvas.width / 2, 24);
+      ctx.fillText('OFF ROAD!', width / 2, 24);
     }
 
     // Controls hint
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
     ctx.font = '13px sans-serif';
-    ctx.fillText('Up: Accelerate  |  Down: Brake  |  Left / Right: Steer', 16, 140);
+    ctx.fillText('Up: Accelerate  |  Down: Brake  |  Left / Right: Steer', 16, 152);
+  }
+
+  drawCountdown(ctx, width, height, state) {
+    let text = null;
+    let color = '#facc15';
+
+    if (state.phase === 'countdown') {
+      text = String(Math.ceil(state.countdownTimer));
+      color = '#facc15';
+    } else if (state.phase === 'racing' && state.goTimer > 0) {
+      text = 'GO!';
+      color = '#4ade80';
+    }
+
+    if (!text) return;
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 110px sans-serif';
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillText(text, width / 2 + 4, height * 0.34 + 4);
+
+    ctx.fillStyle = color;
+    ctx.fillText(text, width / 2, height * 0.34);
+    ctx.restore();
+  }
+
+  drawResultsScreen(ctx, width, height, state) {
+    // Dark backdrop
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.68)';
+    ctx.fillRect(0, 0, width, height);
+
+    const panelW = Math.min(460, width - 32);
+    const panelH = 340;
+    const panelX = (width - panelW) / 2;
+    const panelY = (height - panelH) / 2;
+
+    // Results card
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(panelX, panelY, panelW, panelH);
+
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText(`FINISHED ${this.formatOrdinal(state.playerRank).toUpperCase()}!`, width / 2, panelY + 22);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '14px monospace';
+    ctx.fillText(`3-LAP RACE COMPLETE`, width / 2, panelY + 58);
+
+    // Standings rows
+    const rowStartY = panelY + 94;
+    const rowH = 38;
+
+    state.standings.forEach((racer, idx) => {
+      const y = rowStartY + idx * rowH;
+
+      if (racer.isPlayer) {
+        ctx.fillStyle = 'rgba(230, 57, 70, 0.25)';
+        ctx.fillRect(panelX + 20, y - 4, panelW - 40, 32);
+      }
+
+      ctx.textAlign = 'left';
+      ctx.font = racer.isPlayer ? 'bold 17px monospace' : '16px monospace';
+      ctx.fillStyle = racer.isPlayer ? '#f8fafc' : '#cbd5e1';
+      ctx.fillText(`${this.formatOrdinal(idx + 1)}`, panelX + 34, y + 4);
+
+      // Color swatch
+      ctx.fillStyle = racer.color;
+      ctx.fillRect(panelX + 90, y + 5, 14, 14);
+
+      ctx.fillStyle = racer.isPlayer ? '#ffffff' : '#e2e8f0';
+      ctx.fillText(racer.name, panelX + 116, y + 4);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#facc15';
+      ctx.fillText(this.formatTime(racer.finishTime || 0), panelX + panelW - 34, y + 4);
+    });
+  }
+
+  formatOrdinal(n) {
+    if (n === 1) return '1st';
+    if (n === 2) return '2nd';
+    if (n === 3) return '3rd';
+    return `${n}th`;
   }
 
   formatTime(seconds) {
