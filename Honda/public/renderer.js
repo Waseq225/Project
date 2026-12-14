@@ -43,12 +43,8 @@ export class Renderer {
     const nearZ = 20;
     const drawCount = Math.min(this.drawDistance, totalSegments - 1);
 
-    // Render remote players when multiplayer, or AI rivals when solo
-    const isMultiplayer = state.remotePlayers && state.remotePlayers.length > 0;
-    const activeRacers = isMultiplayer ? state.remotePlayers : state.rivals;
-
     const racersBySegment = new Map();
-    for (const racer of activeRacers) {
+    for (const racer of state.remotePlayers) {
       const racerPos = ((racer.position % trackLength) + trackLength) % trackLength;
       const segIndex = Math.floor(racerPos / segmentLength) % totalSegments;
       const percent = (racerPos % segmentLength) / segmentLength;
@@ -60,11 +56,7 @@ export class Renderer {
       if (!racersBySegment.has(segIndex)) {
         racersBySegment.set(segIndex, []);
       }
-      racersBySegment.get(segIndex).push({
-        racer,
-        percent,
-        showTag: isMultiplayer,
-      });
+      racersBySegment.get(segIndex).push({ racer, percent });
     }
 
     let x = 0;
@@ -86,9 +78,7 @@ export class Renderer {
       dx += segment.curve;
       const p2OffsetX = cameraX - x;
 
-      if (p2CamZ <= nearZ) {
-        continue;
-      }
+      if (p2CamZ <= nearZ) continue;
 
       if (p1CamZ < nearZ) {
         const t = (nearZ - p1CamZ) / (p2CamZ - p1CamZ);
@@ -140,7 +130,7 @@ export class Renderer {
       maxY = segment.p2.screen.y;
     }
 
-    // Pass 2: Draw props, start/finish banner, and other bikes back-to-front
+    // Pass 2: Draw props, start/finish banner, and other players back-to-front
     for (let i = visibleSegments.length - 1; i >= 0; i--) {
       const segment = visibleSegments[i];
 
@@ -156,17 +146,17 @@ export class Renderer {
       if (segmentRacers) {
         segmentRacers.sort((a, b) => b.percent - a.percent);
         for (const item of segmentRacers) {
-          this.drawOtherBike(ctx, width, height, segment, item.racer, item.percent, item.showTag);
+          this.drawOtherBike(ctx, width, height, segment, item.racer, item.percent);
         }
       }
     }
 
-    // Pass 3: Player motorbike, HUD, countdown, and results screen
+    // Pass 3: Local bike, HUD, overlays
     this.drawPlayerBike(ctx, width, height, state);
     this.drawHUD(ctx, width, state);
-    this.drawCountdown(ctx, width, height, state);
+    this.drawPhaseOverlays(ctx, width, height, state);
 
-    if (state.phase === 'finished') {
+    if (state.phase === 'finished' || state.finished) {
       this.drawResultsScreen(ctx, width, height, state);
     }
   }
@@ -386,7 +376,7 @@ export class Renderer {
     }
   }
 
-  drawOtherBike(ctx, width, height, segment, racer, percent, showTag) {
+  drawOtherBike(ctx, width, height, segment, racer, percent) {
     const p1 = segment.p1.screen;
     const p2 = segment.p2.screen;
 
@@ -440,16 +430,10 @@ export class Renderer {
     );
     ctx.restore();
 
-    // Floating name badge for online human players
-    if (showTag && bikeScale >= 0.14) {
-      const tagY = screenY - 126 * bikeScale;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-      ctx.fillRect(screenX - 18, tagY - 11, 36, 18);
-      ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 12px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(racer.name, screenX, tagY - 2);
+    // Show each player's name above their bike
+    if (bikeScale >= 0.08) {
+      const tagY = screenY - 128 * bikeScale;
+      this.drawNameTag(ctx, racer.name, screenX, tagY, racer.color);
     }
 
     ctx.restore();
@@ -479,14 +463,39 @@ export class Renderer {
 
     this.drawBikeShape(
       ctx,
-      state.playerColor || '#e63946',
-      state.playerAccentColor || '#f8fafc',
+      state.playerColor,
+      state.playerAccentColor,
       state.isBraking,
       state.punchSide,
       punchProgress,
       state.hitFlashTimer > 0
     );
 
+    ctx.restore();
+
+    // Show local player's name above their bike
+    this.drawNameTag(ctx, state.playerName, baseX, baseY - 128, state.playerColor);
+  }
+
+  drawNameTag(ctx, name, x, y, accentColor) {
+    ctx.save();
+    ctx.font = 'bold 12px monospace';
+    const textW = ctx.measureText(name).width;
+    const padX = 8;
+    const boxW = textW + padX * 2;
+    const boxH = 20;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+    ctx.fillRect(x - boxW / 2, y - boxH / 2, boxW, boxH);
+
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - boxW / 2, y - boxH / 2, boxW, boxH);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name, x, y + 0.5);
     ctx.restore();
   }
 
@@ -581,9 +590,8 @@ export class Renderer {
   drawHUD(ctx, width, state) {
     const kmh = Math.round((state.speed / state.maxSpeed) * 240);
 
-    // Top-left panel
     ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
-    ctx.fillRect(16, 16, 250, 126);
+    ctx.fillRect(16, 16, 250, 108);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -597,11 +605,7 @@ export class Renderer {
     ctx.fillText(`LAP   ${state.lap} / ${state.totalLaps}`, 28, 60);
 
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(`TIME  ${this.formatTime(state.lapTime)}`, 28, 84);
-
-    ctx.font = '13px monospace';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText(`TOTAL ${this.formatTime(state.raceTime)}`, 28, 110);
+    ctx.fillText(`TIME  ${this.formatTime(state.raceTime)}`, 28, 86);
 
     // Top-right panel: Position + Online count
     const rankLabel = this.formatOrdinal(state.playerRank);
@@ -624,11 +628,10 @@ export class Renderer {
     ctx.font = 'bold 34px monospace';
     ctx.fillText(`${rankLabel}`, width - 86, 44);
 
-    ctx.fillStyle = state.onlineCount > 1 ? '#4ade80' : '#94a3b8';
+    ctx.fillStyle = state.onlineCount >= 2 ? '#4ade80' : '#facc15';
     ctx.font = 'bold 12px monospace';
-    ctx.fillText(`ONLINE: ${state.onlineCount || 1}`, width - 86, 88);
+    ctx.fillText(`PLAYERS: ${state.onlineCount}/4`, width - 86, 88);
 
-    // Status warning
     if (state.wobbleTimer > 0 && state.phase === 'racing') {
       ctx.fillStyle = '#facc15';
       ctx.font = 'bold 20px sans-serif';
@@ -641,23 +644,53 @@ export class Renderer {
       ctx.fillText('OFF ROAD!', width / 2, 24);
     }
 
-    // Controls hint
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
     ctx.font = '13px sans-serif';
     ctx.fillText(
-      'Up: Accel | Down: Brake | Left/Right: Steer | Z/X: Punch | R: Sync Restart',
+      'Up: Accel | Down: Brake | Left/Right: Steer | Z/X: Punch | R: Restart',
       16,
-      152
+      134
     );
   }
 
-  drawCountdown(ctx, width, height, state) {
+  drawPhaseOverlays(ctx, width, height, state) {
+    if (state.roomFull) {
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.8)';
+      ctx.fillRect(0, 0, width, height);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.fillText('ROOM FULL (MAX 4 PLAYERS)', width / 2, height / 2);
+      return;
+    }
+
+    if (state.phase === 'waiting') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.fillRect(width / 2 - 260, 22, 520, 68);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(width / 2 - 260, 22, 520, 68);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(`WAITING FOR PLAYERS (${state.onlineCount}/4)`, width / 2, 32);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '14px sans-serif';
+      ctx.fillText('Open another tab at http://localhost:3000 to start racing!', width / 2, 58);
+      ctx.restore();
+      return;
+    }
+
     let text = null;
     let color = '#facc15';
 
     if (state.phase === 'countdown') {
-      text = String(Math.ceil(state.countdownTimer));
+      text = String(Math.max(1, Math.ceil(state.countdownTimer)));
       color = '#facc15';
     } else if (state.phase === 'racing' && state.goTimer > 0) {
       text = 'GO!';
@@ -683,7 +716,7 @@ export class Renderer {
     ctx.fillStyle = 'rgba(2, 6, 23, 0.68)';
     ctx.fillRect(0, 0, width, height);
 
-    const panelW = Math.min(460, width - 32);
+    const panelW = Math.min(480, width - 32);
     const panelH = 340;
     const panelX = (width - panelW) / 2;
     const panelY = (height - panelH) / 2;
@@ -704,7 +737,7 @@ export class Renderer {
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '14px monospace';
-    ctx.fillText(`3-LAP RACE COMPLETE`, width / 2, panelY + 58);
+    ctx.fillText(`3-LAP MULTIPLAYER RACE`, width / 2, panelY + 58);
 
     const rowStartY = panelY + 94;
     const rowH = 38;
@@ -718,19 +751,22 @@ export class Renderer {
       }
 
       ctx.textAlign = 'left';
-      ctx.font = racer.isPlayer ? 'bold 17px monospace' : '16px monospace';
+      ctx.font = racer.isPlayer ? 'bold 16px monospace' : '15px monospace';
       ctx.fillStyle = racer.isPlayer ? '#f8fafc' : '#cbd5e1';
       ctx.fillText(`${this.formatOrdinal(idx + 1)}`, panelX + 34, y + 4);
 
       ctx.fillStyle = racer.color;
-      ctx.fillRect(panelX + 90, y + 5, 14, 14);
+      ctx.fillRect(panelX + 86, y + 5, 14, 14);
 
       ctx.fillStyle = racer.isPlayer ? '#ffffff' : '#e2e8f0';
-      ctx.fillText(racer.name, panelX + 116, y + 4);
+      ctx.fillText(racer.name, panelX + 112, y + 4);
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#facc15';
-      ctx.fillText(this.formatTime(racer.finishTime || 0), panelX + panelW - 34, y + 4);
+      ctx.fillStyle = racer.finished ? '#facc15' : '#94a3b8';
+      const timeText = racer.finished
+        ? this.formatTime(racer.finishTime || 0)
+        : `LAP ${racer.lap}/${state.totalLaps}`;
+      ctx.fillText(timeText, panelX + panelW - 34, y + 4);
     });
   }
 

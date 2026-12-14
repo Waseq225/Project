@@ -30,7 +30,8 @@ function loop(now) {
   game.update(deltaTime);
   game.render();
 
-  restartBtn.hidden = game.state.phase !== 'finished';
+  const showRestart = game.state.phase === 'finished' || game.state.finished;
+  restartBtn.hidden = !showRestart;
 
   requestAnimationFrame(loop);
 }
