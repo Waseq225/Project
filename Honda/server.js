@@ -7,14 +7,14 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const TICK_RATE = 30;
 const TICK_DT = 1 / TICK_RATE;
+const PING_INTERVAL_MS = 2000;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
 const TOTAL_LAPS = 3;
 
-// Read optional Replit Secret; if non-empty, required to create a room
 const REQUIRED_ROOM_PASSWORD = (process.env.ROOM_PASSWORD || '').trim();
 
 app.use(
@@ -35,6 +35,14 @@ const PLAYER_SLOTS = [
 
 // In-memory room storage only
 const rooms = new Map();
+
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    rooms: rooms.size,
+    uptimeSeconds: Math.floor(process.uptime()),
+  });
+});
 
 function generateRoomCode() {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -81,6 +89,7 @@ async function start() {
       accentColor: slotConfig.accentColor,
       spawnX: slotConfig.spawnX,
       ready: false,
+      ping: null,
       position: gridZ,
       raceDistance: gridZ - startLineZ,
       speed: 0,
@@ -145,6 +154,7 @@ async function start() {
         name: p.name,
         color: p.color,
         ready: p.ready,
+        ping: p.ping,
         isHost: p.id === room.hostId,
       })),
     };
@@ -159,6 +169,7 @@ async function start() {
     room.countdownTimer = 3.0;
     room.goTimer = 0;
     room.raceTime = 0;
+    room.endReason = '';
     room.events = [];
 
     for (const p of room.players.values()) {
@@ -167,6 +178,22 @@ async function start() {
 
     emitRoomState(room);
     emitRaceSnapshot(room);
+  }
+
+  function returnRoomToLobby(room, notice = '') {
+    room.phase = 'lobby';
+    room.countdownTimer = 0;
+    room.goTimer = 0;
+    room.raceTime = 0;
+    room.endReason = '';
+    room.events = [];
+
+    for (const p of room.players.values()) {
+      resetPlayerToGrid(p);
+      p.ready = false;
+    }
+
+    emitRoomState(room, notice);
   }
 
   function stepBike(p, dt) {
@@ -314,11 +341,14 @@ async function start() {
       goTimer: room.goTimer,
       raceTime: room.raceTime,
       totalLaps: TOTAL_LAPS,
+      endReason: room.endReason || '',
+      hostId: room.hostId,
       players: Array.from(room.players.values()).map((p) => ({
         id: p.id,
         name: p.name,
         color: p.color,
         accentColor: p.accentColor,
+        ping: p.ping,
         position: p.position,
         raceDistance: p.raceDistance,
         x: p.x,
@@ -425,7 +455,22 @@ async function start() {
     emitRaceSnapshot(room);
   }
 
-  function removePlayerFromRoom(socket, notice = '') {
+  function measureSocketPing(socket) {
+    const code = socket.data.roomCode;
+    if (!code) return;
+    const room = rooms.get(code);
+    if (!room) return;
+    const player = room.players.get(socket.id);
+    if (!player) return;
+
+    const sentAt = performance.now();
+    socket.timeout(3000).emit('pingReq', (err) => {
+      if (err) return;
+      player.ping = Math.max(1, Math.round(performance.now() - sentAt));
+    });
+  }
+
+  function removePlayerFromRoom(socket) {
     const code = socket.data.roomCode;
     if (!code) return;
 
@@ -436,6 +481,8 @@ async function start() {
     if (!room) return;
 
     const removed = room.players.get(socket.id);
+    const removedName = removed ? removed.name : 'A player';
+    const wasHost = room.hostId === socket.id;
     room.players.delete(socket.id);
 
     if (room.players.size === 0) {
@@ -444,28 +491,51 @@ async function start() {
       return;
     }
 
-    if (room.hostId === socket.id) {
+    let newHostName = '';
+    if (wasHost) {
       const nextPlayer = room.players.values().next().value;
       room.hostId = nextPlayer.id;
+      newHostName = nextPlayer.name;
     }
 
-    if (
-      room.players.size < MIN_PLAYERS &&
-      (room.phase === 'countdown' || room.phase === 'racing')
-    ) {
-      room.phase = 'lobby';
-      for (const p of room.players.values()) {
-        resetPlayerToGrid(p);
-        p.ready = false;
+    // End active race gracefully if the host left or fewer than 2 players remain
+    if (room.phase === 'countdown' || room.phase === 'racing') {
+      if (wasHost) {
+        room.phase = 'finished';
+        room.endReason = `${removedName} (Host) disconnected — race ended.`;
+        updateRankings(room);
+        emitRaceSnapshot(room);
+        emitRoomState(room, room.endReason);
+        return;
       }
-      emitRoomState(
-        room,
-        `${removed ? removed.name : 'A player'} left. Returned to lobby.`
-      );
+
+      if (room.players.size < MIN_PLAYERS) {
+        room.phase = 'finished';
+        room.endReason = `${removedName} disconnected — not enough players.`;
+        updateRankings(room);
+        emitRaceSnapshot(room);
+        emitRoomState(room, room.endReason);
+        return;
+      }
+
+      updateRankings(room);
+      if ([...room.players.values()].every((p) => p.finished)) {
+        room.phase = 'finished';
+      }
+      emitRaceSnapshot(room);
       return;
     }
 
-    updateRankings(room);
+    if (room.phase === 'finished') {
+      updateRankings(room);
+      emitRaceSnapshot(room);
+      return;
+    }
+
+    // Lobby disconnect
+    const notice = wasHost
+      ? `${removedName} (Host) left. ${newHostName} is now host.`
+      : `${removedName} left the room.`;
     emitRoomState(room, notice);
   }
 
@@ -503,6 +573,7 @@ async function start() {
         countdownTimer: 0,
         goTimer: 0,
         raceTime: 0,
+        endReason: '',
         players: new Map(),
         events: [],
       };
@@ -515,6 +586,7 @@ async function start() {
       socket.data.roomCode = code;
 
       console.log(`Room ${code} created by ${name} (${socket.id})`);
+      measureSocketPing(socket);
 
       ack({
         ok: true,
@@ -568,6 +640,7 @@ async function start() {
       socket.data.roomCode = code;
 
       console.log(`${name} joined room ${code} (${room.players.size}/${MAX_PLAYERS})`);
+      measureSocketPing(socket);
 
       ack({
         ok: true,
@@ -618,6 +691,12 @@ async function start() {
       removePlayerFromRoom(socket);
     });
 
+    socket.on('returnToLobby', () => {
+      const room = rooms.get(socket.data.roomCode);
+      if (!room) return;
+      returnRoomToLobby(room);
+    });
+
     socket.on('playerInput', (data) => {
       const room = rooms.get(socket.data.roomCode);
       if (!room) return;
@@ -640,12 +719,7 @@ async function start() {
       if (room.players.size >= MIN_PLAYERS) {
         startCountdown(room);
       } else {
-        room.phase = 'lobby';
-        for (const p of room.players.values()) {
-          resetPlayerToGrid(p);
-          p.ready = false;
-        }
-        emitRoomState(room);
+        returnRoomToLobby(room, `Need at least ${MIN_PLAYERS} players to start a race.`);
       }
     });
 
@@ -654,14 +728,48 @@ async function start() {
     });
   });
 
-  setInterval(() => {
+  const tickInterval = setInterval(() => {
     for (const room of rooms.values()) {
       tickRoom(room);
     }
   }, 1000 / TICK_RATE);
 
-  server.listen(PORT, () => {
-    console.log(`Street Brawl Racers running at http://localhost:${PORT}`);
+  const pingInterval = setInterval(() => {
+    for (const socket of io.sockets.sockets.values()) {
+      measureSocketPing(socket);
+    }
+    for (const room of rooms.values()) {
+      if (room.phase === 'lobby') {
+        emitRoomState(room);
+      }
+    }
+  }, PING_INTERVAL_MS);
+
+  function shutdown(signal) {
+    console.log(`Received ${signal}. Shutting down gracefully...`);
+    clearInterval(tickInterval);
+    clearInterval(pingInterval);
+    io.close(() => {
+      server.close(() => {
+        process.exit(0);
+      });
+    });
+    setTimeout(() => process.exit(1), 5000).unref();
+  }
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+
+  process.on('uncaughtException', (err) => {
+    console.error('Uncaught exception:', err);
+  });
+
+  process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled rejection:', reason);
+  });
+
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Street Brawl Racers listening on http://0.0.0.0:${PORT}`);
     if (REQUIRED_ROOM_PASSWORD) {
       console.log('ROOM_PASSWORD secret is active: password required to create rooms.');
     }

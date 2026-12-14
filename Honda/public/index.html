@@ -255,6 +255,19 @@
       margin-left: 4px;
     }
 
+    .player-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ping-badge {
+      font-family: monospace;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
     .ready-btn {
       padding: 6px 12px;
       font-size: 12px;
@@ -294,25 +307,50 @@
       gap: 8px;
     }
 
-    #restartBtn {
+    #resultsActions {
       position: fixed;
       left: 50%;
       top: calc(50% + 108px);
       transform: translateX(-50%);
-      padding: 12px 30px;
-      font-size: 16px;
+      display: flex;
+      gap: 12px;
+    }
+
+    #resultsActions[hidden] {
+      display: none;
+    }
+
+    .results-btn {
+      padding: 12px 22px;
+      font-size: 15px;
       font-weight: bold;
-      letter-spacing: 0.5px;
-      color: #0f172a;
-      background: #facc15;
+      letter-spacing: 0.4px;
       border: none;
       border-radius: 6px;
       cursor: pointer;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     }
 
+    #restartBtn {
+      color: #0f172a;
+      background: #facc15;
+    }
+
     #restartBtn:hover {
       background: #fde047;
+    }
+
+    #restartBtn[hidden] {
+      display: none;
+    }
+
+    #backToLobbyBtn {
+      color: #f8fafc;
+      background: #334155;
+    }
+
+    #backToLobbyBtn:hover {
+      background: #475569;
     }
   </style>
 </head>
@@ -324,7 +362,6 @@
       <h1 class="lobby-title">STREET BRAWL RACERS</h1>
       <p class="lobby-subtitle">2–4 Player Online Bike Combat Race</p>
 
-      <!-- Entry Screen: Create or Join -->
       <div id="lobbyEntry">
         <div class="field-group">
           <label class="field-label" for="playerNameInput">Your Name</label>
@@ -365,7 +402,6 @@
         </div>
       </div>
 
-      <!-- Room Screen: Player List, Ready Buttons, Host Start -->
       <div id="lobbyRoom" hidden>
         <div class="room-header">
           <div>
@@ -391,7 +427,11 @@
     </div>
   </div>
 
-  <button id="restartBtn" hidden>Race Again</button>
+  <div id="resultsActions" hidden>
+    <button id="restartBtn" class="results-btn">Race Again</button>
+    <button id="backToLobbyBtn" class="results-btn">Back to Lobby</button>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="main.js"></script>
 </body>

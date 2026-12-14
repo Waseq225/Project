@@ -3,7 +3,9 @@ import { Renderer } from './renderer.js';
 import { Game } from './game.js';
 
 const canvas = document.getElementById('gameCanvas');
+const resultsActions = document.getElementById('resultsActions');
 const restartBtn = document.getElementById('restartBtn');
+const backToLobbyBtn = document.getElementById('backToLobbyBtn');
 
 const lobbyOverlay = document.getElementById('lobbyOverlay');
 const lobbyEntry = document.getElementById('lobbyEntry');
@@ -99,6 +101,13 @@ function renderLobby(room) {
       info.appendChild(tag);
     }
 
+    const right = document.createElement('div');
+    right.className = 'player-right';
+
+    const pingSpan = document.createElement('span');
+    pingSpan.className = 'ping-badge';
+    pingSpan.textContent = p.ping != null ? `${p.ping}ms` : '--ms';
+
     const readyBtn = document.createElement('button');
     readyBtn.type = 'button';
     const isSelf = p.id === localPlayerId;
@@ -113,8 +122,11 @@ function renderLobby(room) {
       readyBtn.disabled = true;
     }
 
+    right.appendChild(pingSpan);
+    right.appendChild(readyBtn);
+
     li.appendChild(info);
-    li.appendChild(readyBtn);
+    li.appendChild(right);
     playerList.appendChild(li);
   }
 
@@ -143,6 +155,10 @@ if (socket) {
 
   socket.on('roomState', (room) => {
     renderLobby(room);
+  });
+
+  socket.on('pingReq', (ack) => {
+    if (typeof ack === 'function') ack();
   });
 
   socket.on('disconnect', () => {
@@ -217,6 +233,13 @@ restartBtn.addEventListener('click', () => {
   game.requestRestart();
 });
 
+backToLobbyBtn.addEventListener('click', () => {
+  showError('');
+  if (socket && socket.connected) {
+    socket.emit('returnToLobby');
+  }
+});
+
 function handleResize() {
   renderer.resize();
 }
@@ -234,8 +257,9 @@ function loop(now) {
   game.render();
 
   const inRace = currentRoom && currentRoom.phase !== 'lobby';
-  const showRestart = inRace && (game.state.phase === 'finished' || game.state.finished);
-  restartBtn.hidden = !showRestart;
+  const showResults = inRace && (game.state.phase === 'finished' || game.state.finished);
+  resultsActions.hidden = !showResults;
+  restartBtn.hidden = game.state.onlineCount < 2;
 
   requestAnimationFrame(loop);
 }

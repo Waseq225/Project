@@ -1,14 +1,14 @@
 {
-  "name": "honda",
+  "name": "street-brawl-racers",
   "version": "1.0.0",
-  "description": "Honda Wars",
+  "description": "Street Brawl Racers",
   "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "node server.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
     "express": "^4.21.2",
     "socket.io": "^4.8.1"

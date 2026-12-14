@@ -587,6 +587,7 @@ export class Renderer {
   drawHUD(ctx, width, state) {
     const kmh = Math.round((state.speed / state.maxSpeed) * 240);
 
+    // Top-left panel: Speed, Lap, Time
     ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
     ctx.fillRect(16, 16, 250, 108);
 
@@ -604,6 +605,7 @@ export class Renderer {
     ctx.fillStyle = '#e2e8f0';
     ctx.fillText(`TIME  ${this.formatTime(state.raceTime)}`, 28, 86);
 
+    // Top-right panel: Position
     const rankLabel = this.formatOrdinal(state.playerRank);
     const rankColors = {
       1: '#facc15',
@@ -613,20 +615,54 @@ export class Renderer {
     };
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
-    ctx.fillRect(width - 156, 16, 140, 94);
+    ctx.fillRect(width - 216, 16, 200, 90);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 12px sans-serif';
-    ctx.fillText('POSITION', width - 86, 24);
+    ctx.fillText('POSITION', width - 116, 24);
 
     ctx.fillStyle = rankColors[state.playerRank] || '#f8fafc';
     ctx.font = 'bold 34px monospace';
-    ctx.fillText(`${rankLabel}`, width - 86, 44);
+    ctx.fillText(`${rankLabel}`, width - 116, 42);
 
     ctx.fillStyle = '#4ade80';
     ctx.font = 'bold 12px monospace';
-    ctx.fillText(`RACERS: ${state.onlineCount}`, width - 86, 88);
+    ctx.fillText(`RACERS: ${state.onlineCount}`, width - 116, 84);
+
+    // Top-right Ping log for every player
+    if (state.pings && state.pings.length > 0) {
+      const panelW = 200;
+      const panelX = width - panelW - 16;
+      const panelY = 116;
+      const rowH = 20;
+      const panelH = 30 + state.pings.length * rowH;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.74)';
+      ctx.fillRect(panelX, panelY, panelW, panelH);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('PING', panelX + 12, panelY + 8);
+
+      state.pings.forEach((p, idx) => {
+        const y = panelY + 26 + idx * rowH;
+
+        ctx.fillStyle = p.color;
+        ctx.fillRect(panelX + 12, y + 2, 8, 8);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '12px monospace';
+        ctx.textAlign = 'left';
+        const label = p.name.length > 14 ? `${p.name.slice(0, 13)}…` : p.name;
+        ctx.fillText(label, panelX + 26, y);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = this.getPingColor(p.ping);
+        ctx.fillText(p.ping != null ? `${p.ping}ms` : '--ms', panelX + panelW - 12, y);
+      });
+    }
 
     if (state.wobbleTimer > 0 && state.phase === 'racing') {
       ctx.fillStyle = '#facc15';
@@ -648,6 +684,13 @@ export class Renderer {
       16,
       134
     );
+  }
+
+  getPingColor(ping) {
+    if (ping == null) return '#94a3b8';
+    if (ping < 80) return '#4ade80';
+    if (ping < 160) return '#facc15';
+    return '#ef4444';
   }
 
   drawCountdownOverlay(ctx, width, height, state) {
@@ -696,13 +739,20 @@ export class Renderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
 
-    ctx.fillStyle = '#facc15';
+    ctx.fillStyle = state.endReason ? '#fb923c' : '#facc15';
     ctx.font = 'bold 28px sans-serif';
-    ctx.fillText(`FINISHED ${this.formatOrdinal(state.playerRank).toUpperCase()}!`, width / 2, panelY + 22);
+    const headline = state.endReason
+      ? 'RACE ENDED'
+      : `FINISHED ${this.formatOrdinal(state.playerRank).toUpperCase()}!`;
+    ctx.fillText(headline, width / 2, panelY + 22);
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = state.endReason ? '#fecaca' : '#94a3b8';
     ctx.font = '14px monospace';
-    ctx.fillText(`3-LAP MULTIPLAYER RACE`, width / 2, panelY + 58);
+    ctx.fillText(
+      state.endReason || '3-LAP MULTIPLAYER RACE',
+      width / 2,
+      panelY + 58
+    );
 
     const rowStartY = panelY + 94;
     const rowH = 38;
