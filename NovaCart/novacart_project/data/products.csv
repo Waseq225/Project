@@ -1,0 +1,137 @@
+product_id,product_name,category,subcategory,unit_cost,list_price,supplier
+P0001,Savvy Headphone Pro 200,Electronics,Headphones,194.38,234.95,Global Direct Ltd
+P0002,Bondi Headphone Lite 400,Electronics,Headphones,178.04,204.95,Pacific Supply Co
+P0003,Savvy Headphone Mini 300,Electronics,Headphones,180.67,229.95,EastWest Trading
+P0004,Vista Headphone Pro 200,Electronics,Headphones,,134.95,Pacific Supply Co
+P0005,Bondi Headphone Lite 200,Electronics,Headphones,144.5,184.95,EastWest Trading
+P0006,Bondi Headphone Mini 800,Electronics ,Headphones,73.17,89.95,Southern Cross Imports
+P0007,Koala Smart Home Max 600,Electronics,Smart Home,140.69,174.95,Pacific Supply Co
+P0008,Harbour Smart Home Essential 400,Electronics,Smart Home,49.59,64.95,Harbour Wholesale
+P0009,Lumen Smart Home Plus 400,Electronics,Smart Home,132.74,154.95,Southern Cross Imports
+P0010,Harbour Smart Home Plus 300,Electronics,Smart Home,30.11,34.95,Pacific Supply Co
+P0011,Vista Smart Home Pro 700,Electronics,Smart Home,110.73,144.95,Global Direct Ltd
+P0012,Pinnacle Smart Home Plus 200,Electronics,Smart Home,53.5,64.95,Harbour Wholesale
+P0013,Orbit Phone Accessorie Pro 800,Electronics,Phone Accessories,,14.95,Pacific Supply Co
+P0014,Orbit Phone Accessorie Plus 700,Electronics,Phone Accessories,33.06,39.95,EastWest Trading
+P0015,Bondi Phone Accessorie Mini 300,Electronics,Phone Accessories,37.87,44.95,Pacific Supply Co
+P0016,Savvy Phone Accessorie Lite 600,Electronics,Phone Accessories,45.8,54.95,Pacific Supply Co
+P0017,Zenith Phone Accessorie Lite 300,electronics,Phone Accessories,34.49,39.95,Harbour Wholesale
+P0018,Terra Phone Accessorie Classic 700,electronics,Phone Accessories,7.82,9.95,Southern Cross Imports
+P0019,Lumen Laptops & Tablet Plus 500,Electronics,Laptops & Tablets,908.15,1154.95,Global Direct Ltd
+P0020,Wattle Laptops & Tablet Mini 300,Electronics,Laptops & Tablets,811.39,939.95,EastWest Trading
+P0021,Savvy Laptops & Tablet Lite 500,Electronics,Laptops & Tablets,901.66,1094.95,Southern Cross Imports
+P0022,Koala Laptops & Tablet Classic 600,Electronics,Laptops & Tablets,1016.81,1264.95,EastWest Trading
+P0023,Bondi Laptops & Tablet Mini 700,Electronics,Laptops & Tablets,784.44,929.95,Pacific Supply Co
+P0024,Bondi Laptops & Tablet Essential 200,Electronics,Laptops & Tablets,657.73,769.95,Global Direct Ltd
+P0025,Vista Camera Plus 300,Electronics,Cameras,,884.95,Southern Cross Imports
+P0026,Ember Camera Max 700,Electronics,Cameras,228.05,0.0,Southern Cross Imports
+P0027,Savvy Camera Classic 800,Electronics,Cameras,377.21,479.95,Harbour Wholesale
+P0028,Kiwi&Co Camera Plus 400,Electronics,Cameras,273.77,349.95,Southern Cross Imports
+P0029,Wattle Camera Max 600,Electronics,Cameras,134.68,154.95,EastWest Trading
+P0030,Vista Camera Max 800,Electronics,Cameras,335.61,389.95,Global Direct Ltd
+P0031,Bondi Cookware Lite 900,Home & Kitchen,Cookware,,34.95,Pacific Supply Co
+P0032,Harbour Cookware Pro 300,Home & Kitchen,Cookware,33.23,54.95,Southern Cross Imports
+P0033,Savvy Cookware Lite 800,Home & Kitchen,Cookware,35.0,54.95,EastWest Trading
+P0034,Nexa Cookware Classic 800,Home & Kitchen,Cookware,105.29,204.95,EastWest Trading
+P0035,Koala Cookware Max 600,Home & Kitchen,Cookware,22.68,44.95,EastWest Trading
+P0036,Zenith Cookware Pro 300,Home&Kitchen,Cookware,69.88,119.95,EastWest Trading
+P0037,Harbour Small Appliance Plus 700,Home&Kitchen,Small Appliances,,49.95,Pacific Supply Co
+P0038,Terra Small Appliance Classic 400,Home & Kitchen,Small Appliances,39.24,64.95,Harbour Wholesale
+P0039,Aura Small Appliance Mini 600,Home & Kitchen,Small Appliances,31.26,59.95,EastWest Trading
+P0040,Harbour Small Appliance Lite 300,Home & Kitchen,Small Appliances,122.86,209.95,Global Direct Ltd
+P0041,Zenith Small Appliance Mini 500,home & kitchen,Small Appliances,85.61,154.95,Southern Cross Imports
+P0042,Lumen Small Appliance Essential 400,Home & Kitchen,Small Appliances,67.56,104.95,EastWest Trading
+P0043,Harbour Bedding Max 200,Home & Kitchen,Bedding,37.67,59.95,EastWest Trading
+P0044,Lumen Bedding Classic 200,Home & Kitchen,Bedding,65.53,104.95,Pacific Supply Co
+P0045,Ember Bedding Plus 600,Home&Kitchen,Bedding,,104.95,Southern Cross Imports
+P0046,Aura Bedding Lite 300,Home&Kitchen,Bedding,15.16,29.95,Pacific Supply Co
+P0047,Wattle Bedding Classic 300,Home & Kitchen,Bedding,101.98,159.95,EastWest Trading
+P0048,Harbour Bedding Lite 400,Home & Kitchen,Bedding,43.27,84.95,Harbour Wholesale
+P0049,Orbit Storage & Organisation Lite 600,home & kitchen,Storage & Organisation,18.27,29.95,EastWest Trading
+P0050,Zenith Storage & Organisation Max 800,Home & Kitchen,Storage & Organisation,17.5,29.95,Southern Cross Imports
+P0051,Ember Storage & Organisation Max 500,Home & Kitchen,Storage & Organisation,30.91,59.95,Global Direct Ltd
+P0052,Vista Storage & Organisation Mini 700,Home&Kitchen,Storage & Organisation,22.15,34.95,Harbour Wholesale
+P0053,Ember Storage & Organisation Max 900,Home & Kitchen,Storage & Organisation,10.99,19.95,Pacific Supply Co
+P0054,Bondi Storage & Organisation Lite 300,Home&Kitchen,Storage & Organisation,34.83,54.95,Global Direct Ltd
+P0055,Aura Shoe Max 500,FASHION,Shoes,34.58,69.95,EastWest Trading
+P0056,Bondi Shoe Pro 300,Fashion,Shoes,31.9,84.95,Pacific Supply Co
+P0057,Bondi Shoe Pro 200,Fashion,Shoes,28.55,79.95,Global Direct Ltd
+P0058,Nexa Shoe Max 500,Fashion,Shoes,46.14,99.95,Global Direct Ltd
+P0059,Savvy Shoe Classic 500,Fashion,Shoes,32.04,64.95,EastWest Trading
+P0060,Kiwi&Co Shoe Mini 900,Fashion,Shoes,73.23,199.95,Southern Cross Imports
+P0061,Harbour Activewear Classic 800,Fashion,Activewear,36.58,99.95,Southern Cross Imports
+P0062,Nexa Activewear Pro 800,Fashion,Activewear,15.35,39.95,Global Direct Ltd
+P0063,Vista Activewear Classic 900,Fashion,Activewear,21.84,44.95,Pacific Supply Co
+P0064,Savvy Activewear Mini 300,Fashion,Activewear,14.36,39.95,Pacific Supply Co
+P0065,Vista Activewear Mini 700,Fashion,Activewear,11.24,29.95,Pacific Supply Co
+P0066,Bondi Activewear Lite 500,Fashion,Activewear,14.33,34.95,EastWest Trading
+P0067,Koala Outerwear Lite 800,fashion,Outerwear,43.06,94.95,Southern Cross Imports
+P0068,Terra Outerwear Classic 500,Fashion,Outerwear,123.2,289.95,Pacific Supply Co
+P0069,Koala Outerwear Essential 300,Fashion,Outerwear,32.57,69.95,Pacific Supply Co
+P0070,Savvy Outerwear Max 200,FASHION,Outerwear,91.5,189.95,Pacific Supply Co
+P0071,Ember Outerwear Essential 500,Fashion,Outerwear,78.42,189.95,Southern Cross Imports
+P0072,Vista Outerwear Classic 900,Fashion,Outerwear,88.34,224.95,Southern Cross Imports
+P0073,Zenith Accessorie Classic 200,Fashion,Accessories,9.6,19.95,Southern Cross Imports
+P0074,Vista Accessorie Pro 800,Fashion,Accessories,13.62,29.95,Global Direct Ltd
+P0075,Ember Accessorie Essential 900,Fashion,Accessories,17.81,49.95,Global Direct Ltd
+P0076,Vista Accessorie Mini 900,fashion,Accessories,39.68,79.95,Southern Cross Imports
+P0077,Bondi Accessorie Plus 500,Fashion,Accessories,21.76,44.95,Pacific Supply Co
+P0078,Pinnacle Accessorie Mini 200,Fashion,Accessories,10.63,29.95,Global Direct Ltd
+P0079,Aura Skincare Pro 900,Beauty & Health,Skincare,31.27,94.95,EastWest Trading
+P0080,Ember Skincare Essential 400,Beauty & Health,Skincare,31.29,69.95,Pacific Supply Co
+P0081,Orbit Skincare Pro 400,Beauty & Health,Skincare,26.42,79.95,Pacific Supply Co
+P0082,Pinnacle Skincare Pro 500,Beauty & Health,Skincare,16.14,44.95,Harbour Wholesale
+P0083,Nexa Skincare Max 500,Beauty & Health,Skincare,19.39,49.95,EastWest Trading
+P0084,Pinnacle Skincare Pro 300,Beauty & Health,Skincare,12.31,34.95,Harbour Wholesale
+P0085,Savvy Haircare Max 700,Beauty & Health,Haircare,10.3,24.95,Global Direct Ltd
+P0086,Bondi Haircare Mini 700,Beauty & Health,Haircare,14.72,44.95,Southern Cross Imports
+P0087,Terra Haircare Classic 400,Beauty & Health,Haircare,5.39,14.95,Global Direct Ltd
+P0088,Koala Haircare Plus 300,Beauty & Health,Haircare,20.15,49.95,Pacific Supply Co
+P0089,Koala Haircare Max 300,Beauty & Health,Haircare,25.49,59.95,Pacific Supply Co
+P0090,Orbit Haircare Lite 600,Beauty & Health,Haircare,6.47,14.95,Southern Cross Imports
+P0091,Ember Supplement Plus 300,Beauty & Health,Supplements,8.45,19.95,Southern Cross Imports
+P0092,Lumen Supplement Plus 400,Beauty & Health,Supplements,15.64,44.95,Harbour Wholesale
+P0093,Zenith Supplement Max 600,Beauty & Health,Supplements,11.21,29.95,EastWest Trading
+P0094,Harbour Supplement Mini 200,Beauty & Health,Supplements,28.8,64.95,EastWest Trading
+P0095,Terra Supplement Mini 300,Beauty & Health,Supplements,12.36,29.95,Southern Cross Imports
+P0096,Terra Supplement Pro 300,Beauty & Health,Supplements,15.47,34.95,EastWest Trading
+P0097,Kiwi&Co Camping Plus 600,Sports & Outdoors,Camping,102.68,149.95,EastWest Trading
+P0098,Bondi Camping Mini 700,Sports & Outdoors,Camping,25.23,44.95,Southern Cross Imports
+P0099,Savvy Camping Mini 600,Sports & Outdoors,Camping,189.11,334.95,EastWest Trading
+P0100,Koala Camping Plus 200,Sports & Outdoors,Camping,177.81,304.95,Pacific Supply Co
+P0101,Savvy Camping Classic 600,Sports & Outdoors,Camping,193.71,284.95,Pacific Supply Co
+P0102,Aura Camping Plus 400,Sports & Outdoors,Camping,82.82,144.95,Global Direct Ltd
+P0103,Kiwi&Co Fitness Equipment Mini 900,Sports & Outdoors,Fitness Equipment,45.27,74.95,EastWest Trading
+P0104,Wattle Fitness Equipment Classic 200,Sports & Outdoors,Fitness Equipment,18.82,29.95,Pacific Supply Co
+P0105,Nexa Fitness Equipment Mini 400,Sports & Outdoors,Fitness Equipment,28.99,44.95,EastWest Trading
+P0106,Aura Fitness Equipment Essential 700,Sports & Outdoors,Fitness Equipment,38.55,59.95,EastWest Trading
+P0107,Orbit Fitness Equipment Lite 800,Sports & Outdoors,Fitness Equipment,30.64,54.95,Southern Cross Imports
+P0108,Aura Fitness Equipment Plus 700,Sports & Outdoors,Fitness Equipment,68.3,104.95,Pacific Supply Co
+P0109,Ember Cycling Plus 500,Sports & Outdoors,Cycling,261.89,434.95,Southern Cross Imports
+P0110,Savvy Cycling Pro 700,Sports & Outdoors,Cycling,96.78,159.95,EastWest Trading
+P0111,Ember Cycling Essential 800,Sports & Outdoors,Cycling,204.21,304.95,EastWest Trading
+P0112,Wattle Cycling Lite 500,Sports & Outdoors,Cycling,306.05,449.95,Southern Cross Imports
+P0113,Harbour Cycling Essential 400,Sports & Outdoors,Cycling,23.62,39.95,Harbour Wholesale
+P0114,Aura Cycling Lite 700,Sports & Outdoors,Cycling,387.22,569.95,Harbour Wholesale
+P0115,Harbour Board Game Mini 500,Toys and Games,Board Games,36.43,64.95,Global Direct Ltd
+P0116,Kiwi&Co Board Game Essential 300,Toys & Games,Board Games,33.0,64.95,Harbour Wholesale
+P0117,Zenith Board Game Pro 900,Toys & Games,Board Games,31.76,49.95,Southern Cross Imports
+P0118,Bondi Board Game Essential 900,Toys & Games,Board Games,14.1,24.95,Global Direct Ltd
+P0119,Terra Board Game Essential 500,Toys & Games,Board Games,22.84,39.95,Southern Cross Imports
+P0120,Aura Board Game Mini 500,toys & games,Board Games,37.42,64.95,Harbour Wholesale
+P0121,Lumen Kids Toy Plus 300,toys & games,Kids Toys,63.17,99.95,Global Direct Ltd
+P0122,Lumen Kids Toy Mini 800,Toys and Games,Kids Toys,5.49,9.95,EastWest Trading
+P0123,Lumen Kids Toy Pro 300,Toys & Games,Kids Toys,38.42,69.95,Global Direct Ltd
+P0124,Kiwi&Co Kids Toy Max 600,Toys & Games,Kids Toys,50.86,94.95,Pacific Supply Co
+P0125,Nexa Kids Toy Max 800,Toys & Games,Kids Toys,15.04,24.95,Global Direct Ltd
+P0126,Wattle Kids Toy Essential 700,Toys & Games,Kids Toys,7.62,14.95,Harbour Wholesale
+P0127,Pinnacle Outdoor Play Max 300,Toys & Games,Outdoor Play,40.51,74.95,Harbour Wholesale
+P0128,Ember Outdoor Play Max 500,Toys & Games,Outdoor Play,138.54,259.95,Global Direct Ltd
+P0129,Aura Outdoor Play Mini 800,Toys & Games,Outdoor Play,35.12,69.95,Pacific Supply Co
+P0130,Orbit Outdoor Play Essential 500,toys & games,Outdoor Play,170.67,269.95,Global Direct Ltd
+P0131,Vista Outdoor Play Pro 700,Toys & Games,Outdoor Play,82.09,129.95,EastWest Trading
+P0132,Lumen Outdoor Play Mini 300,Toys & Games,Outdoor Play,93.95,144.95,Global Direct Ltd
+P0006,Bondi Headphone Mini 800,Electronics ,Headphones,73.17,89.95,Southern Cross Imports
+P0036,Zenith Cookware Pro 300,Home&Kitchen,Cookware,69.88,119.95,EastWest Trading
+P0084,Pinnacle Skincare Pro 300,Beauty & Health,Skincare,12.31,34.95,Harbour Wholesale
+P0101,Savvy Camping Classic 600,Sports & Outdoors,Camping,193.71,284.95,Pacific Supply Co
