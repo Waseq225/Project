@@ -179,8 +179,7 @@ novacart-analysis/
 1. Clone the repository and install the requirements: `pip install pandas matplotlib seaborn jupyter`
 2. Put the raw CSVs in `data/raw/` (update the paths in the notebook if needed).
 3. Run `analysis.ipynb` top to bottom. The clean tables are written to `data/clean/`.
-4. Open `dashboard/novacart_dashboard.twbx` in Tableau, or view the published version using the link at the top.
 
 ## Author
 
-**[Your name]** · [LinkedIn](YOUR_LINKEDIN_URL) · [Email](mailto:YOUR_EMAIL)
+**[Mohammad Waseq-ul Islam]** · [LinkedIn](linkedin.com/in/waseq-islam) · [Email](mailto:waseq225@gmail.com)
