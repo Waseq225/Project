@@ -1,0 +1,66 @@
+﻿OBJECTID,ROUTE_ID,AGENCY_ID,ROUTE_SHORT_NAME,ROUTE_LONG_NAME,ROUTE_DESC,ROUTE_TYPE,ROUTE_COLOR,ROUTE_TEXT_COLOR,OPERATOR_NAME,SHAPE_Length
+1,APS_1a,SydneyTrains,T8,City Circle to Macarthur via Airport,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,67617.06090994987
+2,APS_1b,SydneyTrains,T8,City Circle to Leppington via Airport,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,60941.37869000593
+3,APS_1c,SydneyTrains,T8,City Circle to Macarthur via Sydenham,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,64665.576637300335
+4,APS_1d,SydneyTrains,T8,City Circle to Macarthur via Sydenham,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,64664.05463646244
+5,APS_1e,SydneyTrains,T8,City Circle to Leppington via Sydenham,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,57989.89441735639
+6,APS_1f,SydneyTrains,T8,City Circle to Leppington via Sydenham,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,57988.372416518505
+7,APS_2a,SydneyTrains,T8,Macarthur to City Circle via Airport,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,67617.06090994988
+8,APS_2b,SydneyTrains,T8,Leppington to City Circle via Airport,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,60941.37869000594
+9,APS_2c,SydneyTrains,T8,Macarthur to City Circle via Sydenham,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,64665.57663730031
+10,APS_2d,SydneyTrains,T8,Macarthur to City Circle via Sydenham,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,64664.05463646242
+11,APS_2e,SydneyTrains,T8,Leppington to City Circle via Sydenham,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,57988.3724165185
+12,APS_2f,SydneyTrains,T8,Leppington to City Circle via Sydenham,T8 Airport & South Line,2,00954C,FFFFFF,Sydney Trains,57989.894417356394
+13,CMB_1a,SydneyTrains,T5,Richmond to Leppington,T5 Cumberland Line,2,C4258F,FFFFFF,Sydney Trains,81898.50490222979
+14,CMB_1b,SydneyTrains,T5,Emu Plains to Leppington,T5 Cumberland Line,2,C4258F,FFFFFF,Sydney Trains,78009.51118838314
+15,CMB_1d,SydneyTrains,T5,Emu Plains to Campbelltown,T5 Cumberland Line,2,C4258F,FFFFFF,Sydney Trains,84684.92875496157
+16,CMB_2a,SydneyTrains,T5,Leppington to Richmond,T5 Cumberland Line,2,C4258F,FFFFFF,Sydney Trains,81898.50490222979
+17,CMB_2b,SydneyTrains,T5,Leppington to Emu Plains,T5 Cumberland Line,2,C4258F,FFFFFF,Sydney Trains,78009.5111883832
+18,CMB_2c,SydneyTrains,T5,Campbelltown to Richmond,T5 Cumberland Line,2,C4258F,FFFFFF,Sydney Trains,88573.92246880822
+19,ESI_1a,SydneyTrains,T4,Bondi Junction to Waterfall via City,T4 Eastern Suburbs & Illawarra Line,2,005AA3,FFFFFF,Sydney Trains,55094.242986362406
+20,ESI_1c,SydneyTrains,T4,City Circle to Waterfall,T4 Eastern Suburbs & Illawarra Line,2,005AA3,FFFFFF,Sydney Trains,53855.287212725736
+21,ESI_1d,SydneyTrains,T4,Bondi Junction to Cronulla via City,T4 Eastern Suburbs & Illawarra Line,2,005AA3,FFFFFF,Sydney Trains,50304.0407242823
+22,ESI_2a,SydneyTrains,T4,Waterfall to Bondi Junction via City,T4 Eastern Suburbs & Illawarra Line,2,005AA3,FFFFFF,Sydney Trains,55094.24298636238
+23,ESI_2b,SydneyTrains,T4,Waterfall to City Circle ,T4 Eastern Suburbs & Illawarra Line,2,005AA3,FFFFFF,Sydney Trains,53856.809213563596
+24,ESI_2d,SydneyTrains,T4,Cronulla to Bondi Junction via City,T4 Eastern Suburbs & Illawarra Line,2,005AA3,FFFFFF,Sydney Trains,50304.0407242823
+25,IWL_1a,SydneyTrains,T2,City Circle to Parramatta,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,35038.76023913467
+26,IWL_1b,SydneyTrains,T2,City Circle to Parramatta,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,35040.76466560668
+27,IWL_1c,SydneyTrains,T2,City Circle to Leppington via Granville,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,68700.44740615098
+28,IWL_1d,SydneyTrains,T2,City Circle to Leppington via Granville,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,68702.45183262299
+29,IWL_1e,SydneyTrains,T2,City Circle to Leppington via Regents Park,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,64370.75000014004
+30,IWL_1f,SydneyTrains,T2,City Circle to Leppington via Regents Park,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,64372.754426612046
+31,IWL_1g,SydneyTrains,T2,Bankstown to Leppington,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,44110.807716879826
+32,IWL_1i,SydneyTrains,T2,City Circle to Campbelltown via Granville,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,75375.8649727294
+33,IWL_1j,SydneyTrains,T2,City Circle to Campbelltown via Granville,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,75377.8693992014
+34,IWL_2a,SydneyTrains,T2,Parramatta to City Circle ,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,35038.76023913467
+35,IWL_2b,SydneyTrains,T2,Parramatta to City Circle ,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,35040.76466560668
+36,IWL_2c,SydneyTrains,T2,Leppington to City Circle via Granville,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,68700.44740615092
+37,IWL_2d,SydneyTrains,T2,Leppington to City Circle via Granville,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,68702.45183262299
+38,IWL_2f,SydneyTrains,T2,Leppington to City Circle via Regents Park,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,64370.750000140026
+39,IWL_2g,SydneyTrains,T2,Leppington to Bankstown,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,44110.80771687983
+40,IWL_2i,SydneyTrains,T2,Campbelltown to City Circle via Granville,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,75375.86497272934
+41,IWL_2j,SydneyTrains,T2,Campbelltown to City Circle via Granville,T2 Leppington & Inner West Line,2,0098CD,FFFFFF,Sydney Trains,75377.86939920134
+42,NSN_1a,SydneyTrains,T1,City to Hornsby and Berowra via Gordon,T1 North Shore Line,2,F99D1C,FFFFFF,Sydney Trains,43413.37749353801
+43,NSN_2a,SydneyTrains,T1,Berowra and Hornsby to City via Gordon,T1 North Shore Line,2,F99D1C,FFFFFF,Sydney Trains,43413.37749353798
+44,NSN_2i,SydneyTrains,T1,Berowra to Richmond via City,T1 North Shore Line,2,F99D1C,FFFFFF,Sydney Trains,116662.08318937852
+45,NSN_2k,SydneyTrains,T1,Berowra to Emu Plains via City,T1 North Shore Line,2,F99D1C,FFFFFF,Sydney Trains,112773.08947553192
+46,NTH_1a,SydneyTrains,T9,North Shore to Hornsby and Berowra via City and Strathfield,T9 Northern Line,2,D11F2F,FFFFFF,Sydney Trains,97344.19361360745
+47,NTH_1b,SydneyTrains,T9,North Shore to Hornsby and Berowra via City and Strathfield,T9 Northern Line,2,D11F2F,FFFFFF,Sydney Trains,97344.19361360745
+48,NTH_2a,SydneyTrains,T9,Berowra and Hornsby to North Shore via Strathfield and City,T9 Northern Line,2,D11F2F,FFFFFF,Sydney Trains,97344.19361360742
+49,OLY_1a,SydneyTrains,T7,Central to Olympic Park,T7 Olympic Park Line,2,6F818E,FFFFFF,Sydney Trains,25690.549681729604
+50,OLY_1b,SydneyTrains,T7,Olympic Park to Blacktown,T7 Olympic Park Line,2,6F818E,FFFFFF,Sydney Trains,27555.18215209831
+51,OLY_2a,SydneyTrains,T7,Olympic Park to Central,T7 Olympic Park Line,2,6F818E,FFFFFF,Sydney Trains,25690.57841301109
+52,OLY_2b,SydneyTrains,T7,Blacktown to Olympic Park,T7 Olympic Park Line,2,6F818E,FFFFFF,Sydney Trains,54942.642899408835
+53,T3_1a,SydneyTrains,T3,City Circle to Liverpool via Regents Park,T3 Liverpool & Inner West Line,2,F37021,FFFFFF,Sydney Trains,45833.18495999195
+54,T3_1c,SydneyTrains,T3,Lidcombe to Liverpool via Regents Park,T3 Liverpool & Inner West Line,2,F37021,FFFFFF,Sydney Trains,18679.24389759647
+55,T3_1d,SydneyTrains,T3,Bankstown to Liverpool,T3 Liverpool & Inner West Line,2,F37021,FFFFFF,Sydney Trains,25573.242676731734
+56,T3_2a,SydneyTrains,T3,Liverpool to City Circle via Regents Park,T3 Liverpool & Inner West Line,2,F37021,FFFFFF,Sydney Trains,45833.184959991966
+57,T3_2c,SydneyTrains,T3,Liverpool to Lidcombe via Regents Park,T3 Liverpool & Inner West Line,2,F37021,FFFFFF,Sydney Trains,18679.24389759647
+58,T3_2d,SydneyTrains,T3,Liverpool to Bankstown,T3 Liverpool & Inner West Line,2,F37021,FFFFFF,Sydney Trains,25573.242676731737
+59,T6_1a,SydneyTrains,T6,Lidcombe to Bankstown,T6 Lidcombe & Bankstown Line,2,7C3E21,FFFFFF,Sydney Trains,9778.505758515557
+60,T6_2a,SydneyTrains,T6,Bankstown to Lidcombe,T6 Lidcombe & Bankstown Line,2,7C3E21,FFFFFF,Sydney Trains,9778.505758515554
+61,T6_2b,SydneyTrains,T6,Bankstown to City Circle,T6 Lidcombe & Bankstown Line,2,7C3E21,FFFFFF,Sydney Trains,36932.44682091106
+62,WST_1a,SydneyTrains,T1,City to Emu Plains,T1 Western Line,2,F99D1C,FFFFFF,Sydney Trains,69005.21293535938
+63,WST_1b,SydneyTrains,T1,City to Richmond,T1 Western Line,2,F99D1C,FFFFFF,Sydney Trains,72894.20664920601
+64,WST_2c,SydneyTrains,T1,Emu Plains to Berowra via City ,T1 Western Line,2,F99D1C,FFFFFF,Sydney Trains,112773.0894755319
+65,WST_2d,SydneyTrains,T1,Richmond to Berowra via City ,T1 Western Line,2,F99D1C,FFFFFF,Sydney Trains,116662.08318937854

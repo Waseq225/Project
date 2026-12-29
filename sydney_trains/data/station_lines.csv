@@ -1,0 +1,589 @@
+LOCATION_NAME,Line_Code
+Bathurst Station,BMT
+Bell Station,BMT
+Blackheath Station,BMT
+Blacktown Station,BMT
+Blaxland Station,BMT
+Bullaburra Station,BMT
+Central Station,BMT
+Emu Plains Station,BMT
+Faulconbridge Station,BMT
+Glenbrook Station,BMT
+Hazelbrook Station,BMT
+Katoomba Station,BMT
+Lapstone Station,BMT
+Lawson Station,BMT
+Leura Station,BMT
+Linden Station,BMT
+Lithgow Station,BMT
+Medlow Bath Station,BMT
+Mount Victoria Station,BMT
+Parramatta Station,BMT
+Penrith Station,BMT
+Redfern Station,BMT
+Rydal Station,BMT
+Springwood Station,BMT
+Strathfield Station,BMT
+Tarana Station,BMT
+Valley Heights Station,BMT
+Warrimoo Station,BMT
+Wentworth Falls Station,BMT
+Westmead Station,BMT
+Woodford Station,BMT
+Zig Zag Station,BMT
+Adamstown Station,CCN
+Artarmon Station,CCN
+Asquith Station,CCN
+Awaba Station,CCN
+Beecroft Station,CCN
+Berowra Station,CCN
+Blacktown Station,CCN
+Booragul Station,CCN
+Broadmeadow Station,CCN
+Burwood Station,CCN
+Cardiff Station,CCN
+Central Station,CCN
+Chatswood Station,CCN
+Cheltenham Station,CCN
+Cockle Creek Station,CCN
+Concord West Station,CCN
+Cowan Station,CCN
+Denistone Station,CCN
+Dora Creek Station,CCN
+Eastwood Station,CCN
+Epping Station,CCN
+Fassifern Station,CCN
+Gordon Station,CCN
+Gosford Station,CCN
+Hamilton Station,CCN
+Hawkesbury River Station,CCN
+Hornsby Station,CCN
+Killara Station,CCN
+Koolewong Station,CCN
+Kotara Station,CCN
+Lindfield Station,CCN
+Lisarow Station,CCN
+Meadowbank Station,CCN
+Milsons Point Station,CCN
+Morisset Station,CCN
+Mount Colah Station,CCN
+Mount Kuring-gai Station,CCN
+Narara Station,CCN
+Newcastle Interchange,CCN
+Niagara Park Station,CCN
+Normanhurst Station,CCN
+North Strathfield Station,CCN
+North Sydney Station,CCN
+Ourimbah Station,CCN
+Parramatta Station,CCN
+Pennant Hills Station,CCN
+Point Clare Station,CCN
+Redfern Station,CCN
+Rhodes Station,CCN
+Roseville Station,CCN
+St Leonards Station,CCN
+Strathfield Station,CCN
+Tascott Station,CCN
+Teralba Station,CCN
+Thornleigh Station,CCN
+Town Hall Station,CCN
+Tuggerah Station,CCN
+Warnervale Station,CCN
+Waverton Station,CCN
+West Ryde Station,CCN
+Wollstonecraft Station,CCN
+Wondabyne Station,CCN
+Woy Woy Station,CCN
+Wyee Station,CCN
+Wynyard Station,CCN
+Wyong Station,CCN
+Aberdeen Station,HUN
+Beresfield Station,HUN
+Branxton Station,HUN
+Dungog Station,HUN
+East Maitland Station,HUN
+Greta Station,HUN
+Hamilton Station,HUN
+Hexham Station,HUN
+High Street Station,HUN
+Hilldale Station,HUN
+Lochinvar Station,HUN
+Maitland Station,HUN
+Martins Creek Station,HUN
+Metford Station,HUN
+Mindaribba Station,HUN
+Muswellbrook Station,HUN
+Newcastle Interchange,HUN
+Paterson Station,HUN
+Sandgate Station,HUN
+Scone Station,HUN
+Singleton Station,HUN
+Tarro Station,HUN
+Telarah Station,HUN
+Thornton Station,HUN
+Victoria Street Station,HUN
+Wallarobba Station,HUN
+Warabrook Station,HUN
+Waratah Station,HUN
+Wirragulla Station,HUN
+Bankstown Station,M1
+Barangaroo Station,M1
+Bella Vista Station,M1
+Belmore Station,M1
+Campsie Station,M1
+Canterbury Station,M1
+Castle Hill Station,M1
+Central Station,M1
+Chatswood Station,M1
+Cherrybrook Station,M1
+Crows Nest Station,M1
+Dulwich Hill Station,M1
+Epping Station,M1
+Gadigal Station,M1
+Hills Showground Station,M1
+Hurlstone Park Station,M1
+Kellyville Station,M1
+Lakemba Station,M1
+Macquarie Park Station,M1
+Macquarie University Station,M1
+Marrickville Station,M1
+Martin Place Station,M1
+North Ryde Station,M1
+Norwest Station,M1
+Punchbowl Station,M1
+Rouse Hill Station,M1
+Sydenham Station,M1
+Tallawong Station,M1
+Victoria Cross Station,M1
+Waterloo Station,M1
+Wiley Park Station,M1
+Albion Park Station,SCO
+Allawah Station,SCO
+Arncliffe Station,SCO
+Austinmer Station,SCO
+Banksia Station,SCO
+Bellambi Station,SCO
+Berry Station,SCO
+Bomaderry Station,SCO
+Bombo Station,SCO
+Bondi Junction Station,SCO
+Bulli Station,SCO
+Carlton Station,SCO
+Central Station,SCO
+Coalcliff Station,SCO
+Coledale Station,SCO
+Como Station,SCO
+Coniston Station,SCO
+Corrimal Station,SCO
+Cringila Station,SCO
+Dapto Station,SCO
+Edgecliff Station,SCO
+Engadine Station,SCO
+Fairy Meadow Station,SCO
+Gerringong Station,SCO
+Heathcote Station,SCO
+Helensburgh Station,SCO
+Hurstville Station,SCO
+Jannali Station,SCO
+Kembla Grange Station,SCO
+Kiama Station,SCO
+Kings Cross Station,SCO
+Kogarah Station,SCO
+Loftus Station,SCO
+Lysaghts Station,SCO
+Martin Place Station,SCO
+Minnamurra Station,SCO
+Mortdale Station,SCO
+North Wollongong Station,SCO
+Oak Flats Station,SCO
+Oatley Station,SCO
+Otford Station,SCO
+Penshurst Station,SCO
+Port Kembla North Station,SCO
+Port Kembla Station,SCO
+Redfern Station,SCO
+Rockdale Station,SCO
+Scarborough Station,SCO
+Shellharbour Junction Station,SCO
+Stanwell Park Station,SCO
+Sutherland Station,SCO
+Sydenham Station,SCO
+Tempe Station,SCO
+Thirroul Station,SCO
+Town Hall Station,SCO
+Towradgi Station,SCO
+Unanderra Station,SCO
+Waterfall Station,SCO
+Wolli Creek Station,SCO
+Wollongong Station,SCO
+Wombarra Station,SCO
+Woonona Station,SCO
+Bargo Station,SHL
+Bowral Station,SHL
+Bundanoon Station,SHL
+Burradoo Station,SHL
+Campbelltown Station,SHL
+Central Station,SHL
+Douglas Park Station,SHL
+Exeter Station,SHL
+Glenfield Station,SHL
+Goulburn Station,SHL
+Macarthur Station,SHL
+Marulan Station,SHL
+Menangle Park Station,SHL
+Menangle Station,SHL
+Mittagong Station,SHL
+Moss Vale Station,SHL
+Penrose Station,SHL
+Picton Station,SHL
+Tahmoor Station,SHL
+Tallong Station,SHL
+Wingello Station,SHL
+Yerrinbool Station,SHL
+Artarmon Station,T1
+Ashfield Station,T1
+Asquith Station,T1
+Auburn Station,T1
+Berowra Station,T1
+Blacktown Station,T1
+Burwood Station,T1
+Central Station,T1
+Chatswood Station,T1
+Circular Quay Station,T1
+Clarendon Station,T1
+Clyde Station,T1
+Croydon Station,T1
+Doonside Station,T1
+East Richmond Station,T1
+Emu Plains Station,T1
+Flemington Station,T1
+Gordon Station,T1
+Granville Station,T1
+Harris Park Station,T1
+Homebush Station,T1
+Hornsby Station,T1
+Killara Station,T1
+Kingswood Station,T1
+Lewisham Station,T1
+Lidcombe Station,T1
+Lindfield Station,T1
+Macdonaldtown Station,T1
+Marayong Station,T1
+Milsons Point Station,T1
+Mount Colah Station,T1
+Mount Druitt Station,T1
+Mount Kuring-gai Station,T1
+Mulgrave Station,T1
+Museum Station,T1
+Newtown Station,T1
+North Sydney Station,T1
+Olympic Park Station,T1
+Parramatta Station,T1
+Pendle Hill Station,T1
+Penrith Station,T1
+Petersham Station,T1
+Pymble Station,T1
+Quakers Hill Station,T1
+Redfern Station,T1
+Richmond Station,T1
+Riverstone Station,T1
+Rooty Hill Station,T1
+Roseville Station,T1
+Schofields Station,T1
+Seven Hills Station,T1
+St James Station,T1
+St Leonards Station,T1
+St Marys Station,T1
+Stanmore Station,T1
+Strathfield Station,T1
+Summer Hill Station,T1
+Toongabbie Station,T1
+Town Hall Station,T1
+Turramurra Station,T1
+Vineyard Station,T1
+Wahroonga Station,T1
+Waitara Station,T1
+Warrawee Station,T1
+Waverton Station,T1
+Wentworthville Station,T1
+Werrington Station,T1
+Westmead Station,T1
+Windsor Station,T1
+Wollstonecraft Station,T1
+Wynyard Station,T1
+Ashfield Station,T2
+Auburn Station,T2
+Bankstown Station,T2
+Berala Station,T2
+Birrong Station,T2
+Burwood Station,T2
+Cabramatta Station,T2
+Canley Vale Station,T2
+Carramar Station,T2
+Casula Station,T2
+Central Station,T2
+Chester Hill Station,T2
+Circular Quay Station,T2
+Clyde Station,T2
+Croydon Station,T2
+Edmondson Park Station,T2
+Fairfield Station,T2
+Flemington Station,T2
+Glenfield Station,T2
+Granville Station,T2
+Guildford Station,T2
+Harris Park Station,T2
+Homebush Station,T2
+Leightonfield Station,T2
+Leppington Station,T2
+Lewisham Station,T2
+Lidcombe Station,T2
+Liverpool Station,T2
+Macdonaldtown Station,T2
+Merrylands Station,T2
+Museum Station,T2
+Newtown Station,T2
+Olympic Park Station,T2
+Parramatta Station,T2
+Petersham Station,T2
+Redfern Station,T2
+Regents Park Station,T2
+Sefton Station,T2
+St James Station,T2
+Stanmore Station,T2
+Strathfield Station,T2
+Summer Hill Station,T2
+Town Hall Station,T2
+Villawood Station,T2
+Warwick Farm Station,T2
+Wynyard Station,T2
+Yagoona Station,T2
+Yennora Station,T2
+Ashfield Station,T3
+Bankstown Station,T3
+Berala Station,T3
+Birrong Station,T3
+Burwood Station,T3
+Cabramatta Station,T3
+Campbelltown Station,T3
+Carramar Station,T3
+Casula Station,T3
+Central Station,T3
+Chester Hill Station,T3
+Circular Quay Station,T3
+Croydon Station,T3
+Flemington Station,T3
+Glenfield Station,T3
+Homebush Station,T3
+Ingleburn Station,T3
+Leightonfield Station,T3
+Leumeah Station,T3
+Lewisham Station,T3
+Lidcombe Station,T3
+Liverpool Station,T3
+Macdonaldtown Station,T3
+Macquarie Fields Station,T3
+Minto Station,T3
+Museum Station,T3
+Newtown Station,T3
+Petersham Station,T3
+Redfern Station,T3
+Regents Park Station,T3
+Sefton Station,T3
+St James Station,T3
+Stanmore Station,T3
+Strathfield Station,T3
+Summer Hill Station,T3
+Town Hall Station,T3
+Villawood Station,T3
+Warwick Farm Station,T3
+Wynyard Station,T3
+Yagoona Station,T3
+Allawah Station,T4
+Arncliffe Station,T4
+Banksia Station,T4
+Bondi Junction Station,T4
+Caringbah Station,T4
+Carlton Station,T4
+Central Station,T4
+Circular Quay Station,T4
+Como Station,T4
+Cronulla Station,T4
+Edgecliff Station,T4
+Engadine Station,T4
+Erskineville Station,T4
+Gymea Station,T4
+Heathcote Station,T4
+Hurstville Station,T4
+Jannali Station,T4
+Kings Cross Station,T4
+Kirrawee Station,T4
+Kogarah Station,T4
+Loftus Station,T4
+Martin Place Station,T4
+Miranda Station,T4
+Mortdale Station,T4
+Museum Station,T4
+Oatley Station,T4
+Penshurst Station,T4
+Redfern Station,T4
+Rockdale Station,T4
+St James Station,T4
+St Peters Station,T4
+Sutherland Station,T4
+Sydenham Station,T4
+Tempe Station,T4
+Town Hall Station,T4
+Waterfall Station,T4
+Wolli Creek Station,T4
+Woolooware Station,T4
+Wynyard Station,T4
+Blacktown Station,T5
+Cabramatta Station,T5
+Campbelltown Station,T5
+Canley Vale Station,T5
+Casula Station,T5
+Clarendon Station,T5
+Doonside Station,T5
+East Richmond Station,T5
+Edmondson Park Station,T5
+Emu Plains Station,T5
+Fairfield Station,T5
+Glenfield Station,T5
+Guildford Station,T5
+Harris Park Station,T5
+Ingleburn Station,T5
+Kingswood Station,T5
+Leppington Station,T5
+Leumeah Station,T5
+Liverpool Station,T5
+Macarthur Station,T5
+Macquarie Fields Station,T5
+Marayong Station,T5
+Merrylands Station,T5
+Minto Station,T5
+Mount Druitt Station,T5
+Mulgrave Station,T5
+Parramatta Station,T5
+Pendle Hill Station,T5
+Penrith Station,T5
+Quakers Hill Station,T5
+Richmond Station,T5
+Riverstone Station,T5
+Rooty Hill Station,T5
+Schofields Station,T5
+Seven Hills Station,T5
+St Marys Station,T5
+Toongabbie Station,T5
+Vineyard Station,T5
+Warwick Farm Station,T5
+Wentworthville Station,T5
+Werrington Station,T5
+Westmead Station,T5
+Windsor Station,T5
+Yennora Station,T5
+Bankstown Station,T6
+Berala Station,T6
+Birrong Station,T6
+Lidcombe Station,T6
+Regents Park Station,T6
+Strathfield Station,T6
+Yagoona Station,T6
+Blacktown Station,T7
+Central Station,T7
+Granville Station,T7
+Lidcombe Station,T7
+Olympic Park Station,T7
+Parramatta Station,T7
+Redfern Station,T7
+Seven Hills Station,T7
+Strathfield Station,T7
+Westmead Station,T7
+Bardwell Park Station,T8
+Beverly Hills Station,T8
+Bexley North Station,T8
+Campbelltown Station,T8
+Central Station,T8
+Circular Quay Station,T8
+Domestic Airport Station,T8
+East Hills Station,T8
+Edmondson Park Station,T8
+Erskineville Station,T8
+Glenfield Station,T8
+Green Square Station,T8
+Holsworthy Station,T8
+Ingleburn Station,T8
+International Airport Station,T8
+Kingsgrove Station,T8
+Leppington Station,T8
+Leumeah Station,T8
+Macarthur Station,T8
+Macquarie Fields Station,T8
+Mascot Station,T8
+Minto Station,T8
+Museum Station,T8
+Narwee Station,T8
+Padstow Station,T8
+Panania Station,T8
+Redfern Station,T8
+Revesby Station,T8
+Riverwood Station,T8
+St James Station,T8
+St Peters Station,T8
+Sydenham Station,T8
+Tempe Station,T8
+Town Hall Station,T8
+Turrella Station,T8
+Wolli Creek Station,T8
+Wynyard Station,T8
+Artarmon Station,T9
+Ashfield Station,T9
+Asquith Station,T9
+Beecroft Station,T9
+Berowra Station,T9
+Burwood Station,T9
+Central Station,T9
+Chatswood Station,T9
+Cheltenham Station,T9
+Circular Quay Station,T9
+Concord West Station,T9
+Croydon Station,T9
+Denistone Station,T9
+Eastwood Station,T9
+Epping Station,T9
+Gordon Station,T9
+Hornsby Station,T9
+Killara Station,T9
+Lewisham Station,T9
+Lindfield Station,T9
+Macdonaldtown Station,T9
+Meadowbank Station,T9
+Milsons Point Station,T9
+Mount Colah Station,T9
+Mount Kuring-gai Station,T9
+Museum Station,T9
+Newtown Station,T9
+Normanhurst Station,T9
+North Strathfield Station,T9
+North Sydney Station,T9
+Pennant Hills Station,T9
+Petersham Station,T9
+Pymble Station,T9
+Redfern Station,T9
+Rhodes Station,T9
+Roseville Station,T9
+St James Station,T9
+St Leonards Station,T9
+Stanmore Station,T9
+Strathfield Station,T9
+Summer Hill Station,T9
+Thornleigh Station,T9
+Town Hall Station,T9
+Turramurra Station,T9
+Wahroonga Station,T9
+Waitara Station,T9
+Warrawee Station,T9
+Waverton Station,T9
+West Ryde Station,T9
+Wollstonecraft Station,T9
+Wynyard Station,T9
